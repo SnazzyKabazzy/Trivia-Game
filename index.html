@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f5f9">
+  <title>Quickfire — The big brain game</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182039;
+      --muted: #777e91;
+      --paper: #fff;
+      --bg: #f3f4f8;
+      --line: #e9eaf0;
+      --purple: #7355ed;
+      --purple-dark: #6042dc;
+      --lime: #d7f36a;
+      --green: #2d9e72;
+      --red: #d85d6b;
+      --shadow: 0 14px 42px rgba(38, 43, 70, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .page { max-width: 1160px; padding: 28px 28px 52px; margin: 0 auto; }
+    .topbar { height: 48px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 850; letter-spacing: -.055em; font-size: 19px; }
+    .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--ink); color: white; font-size: 17px; font-weight: 900; letter-spacing: -.08em; }
+    .brand small { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .16em; }
+    .top-right { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #48b98b; box-shadow: 0 0 0 4px #48b98b20; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .8fr); align-items: start; gap: 20px; }
+    .card { background: var(--paper); border: 1px solid #eeeff4; border-radius: 22px; box-shadow: var(--shadow); }
+    .hero { position: relative; min-height: 470px; overflow: hidden; padding: 40px 42px 34px; background: #211c46; color: white; border: 0; }
+    .hero::before { content: ""; position: absolute; width: 330px; height: 330px; border-radius: 50%; right: -110px; top: -135px; background: radial-gradient(circle at 35% 45%, #b9a9ff 0 3%, #8167ff 4% 21%, #5339be 58%, #352577 100%); opacity: .95; }
+    .hero::after { content: ""; position: absolute; width: 180px; height: 180px; right: 92px; bottom: -100px; border-radius: 50%; background: #b7db61; opacity: .9; filter: blur(1px); }
+    .hero-content { position: relative; z-index: 1; max-width: 470px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #d6d1ff; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .16em; }
+    .eyebrow .spark { color: var(--lime); font-size: 15px; }
+    h1 { max-width: 440px; margin: 20px 0 13px; font-size: clamp(40px, 5.6vw, 61px); line-height: .98; letter-spacing: -.075em; font-weight: 850; }
+    .hero-copy { max-width: 390px; margin: 0; color: #c5c2db; font-size: 15px; line-height: 1.65; }
+    .category-list { display: flex; flex-wrap: wrap; gap: 7px; max-width: 390px; margin: 23px 0 25px; }
+    .category-chip { padding: 7px 10px; border: 1px solid #ffffff26; border-radius: 99px; color: #e5e2f4; background: #ffffff0c; font-size: 10px; font-weight: 700; }
+    .primary { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 49px; padding: 0 19px; border: 0; border-radius: 13px; background: var(--lime); color: #242b20; font-weight: 850; font-size: 13px; cursor: pointer; transition: transform .16s, box-shadow .16s, background .16s; }
+    .primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #d7f36a33; background: #e2fa83; }
+    .primary:focus-visible, .choice:focus-visible, input:focus-visible, .secondary:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
+    .button-arrow { font-size: 17px; }
+    .under-button { display: inline-block; margin-left: 13px; color: #aaa6c3; font-size: 10px; }
+    .score-note { margin-top: 22px; color: #aaa6c3; font-size: 10px; }
+    .score-note b { color: white; }
+    .side { display: grid; gap: 20px; }
+    .leaderboard { padding: 23px 22px 19px; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+    .card-heading h2 { margin: 0; font-size: 16px; font-weight: 850; letter-spacing: -.035em; }
+    .heading-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 10px; background: #f3f0ff; color: var(--purple); font-size: 15px; }
+    .subhead { margin: 0 0 17px; color: var(--muted); font-size: 11px; }
+    .leader-list { display: grid; gap: 3px; }
+    .leader-row { display: grid; grid-template-columns: 29px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; border-bottom: 1px solid #f0f0f4; }
+    .leader-row:last-child { border-bottom: 0; }
+    .rank { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; background: #f3f4f8; color: #84899a; font-size: 10px; font-weight: 850; }
+    .rank.top { background: #fff6d7; color: #a67812; }
+    .leader-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 750; }
+    .leader-date { margin-top: 3px; color: #9a9eab; font-size: 9px; }
+    .leader-score { font-size: 12px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .empty-board { padding: 20px 9px 18px; text-align: center; color: #8b90a0; font-size: 11px; line-height: 1.6; }
+    .empty-board span { display: block; margin-bottom: 7px; font-size: 22px; }
+    .how-card { padding: 21px 22px; }
+    .how-card h2 { margin: 0 0 14px; font-size: 14px; letter-spacing: -.02em; }
+    .how-item { display: flex; align-items: center; gap: 11px; margin: 11px 0; color: #686e80; font-size: 11px; }
+    .how-num { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 8px; color: var(--purple); background: #f1edff; font-size: 10px; font-weight: 850; }
+    .game-card { padding: 26px 29px 28px; }
+    .game-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .round-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .round-label b { color: var(--ink); }
+    .score-pill { display: flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 11px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .score-pill span { color: var(--purple); }
+    .progress-track { height: 5px; width: 100%; margin-bottom: 25px; overflow: hidden; border-radius: 9px; background: #f0eff5; }
+    .progress-fill { height: 100%; width: 0; background: var(--purple); border-radius: inherit; transition: width .25s ease; }
+    .question-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .category-tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 9px; background: #f4f1ff; color: #5f4ac5; font-size: 10px; font-weight: 800; }
+    .timer { display: flex; align-items: center; gap: 8px; color: #707589; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer-track { width: 76px; height: 6px; overflow: hidden; border-radius: 10px; background: #eeeff3; }
+    .timer-fill { width: 100%; height: 100%; border-radius: inherit; background: var(--green); transition: width .1s linear, background .2s; }
+    .timer.low { color: var(--red); }
+    .timer.low .timer-fill { background: var(--red); }
+    .question { min-height: 72px; margin: 0 0 20px; font-size: clamp(22px, 3vw, 29px); line-height: 1.22; letter-spacing: -.05em; font-weight: 820; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice { display: flex; align-items: center; min-height: 62px; gap: 12px; padding: 12px 13px; text-align: left; border: 1px solid #e8e9ef; border-radius: 13px; background: white; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+    .choice:hover:not(:disabled) { border-color: #c7bbff; background: #fbfaff; transform: translateY(-1px); }
+    .choice:disabled { cursor: default; }
+    .choice-letter { flex: 0 0 27px; display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid #e7e8ee; border-radius: 8px; color: #7d8292; background: #fafafd; font-size: 10px; font-weight: 850; }
+    .choice-text { font-size: 12px; line-height: 1.4; font-weight: 680; }
+    .choice.is-correct { border-color: #85d5b4; background: #f1fbf6; }
+    .choice.is-correct .choice-letter { border-color: #b9e6d2; background: #dff6eb; color: #25835d; }
+    .choice.is-wrong { border-color: #e8a3aa; background: #fff5f5; }
+    .choice.is-wrong .choice-letter { border-color: #f0c2c6; background: #ffe5e7; color: #bb4b58; }
+    .feedback { min-height: 39px; display: flex; align-items: center; margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .feedback b { margin-right: 5px; color: var(--green); }
+    .feedback.wrong b, .feedback.timeout b { color: var(--red); }
+    .game-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 7px; }
+    .quiet-note { color: #999dac; font-size: 10px; }
+    .secondary { min-height: 39px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: white; color: var(--ink); font-size: 11px; font-weight: 800; cursor: pointer; }
+    .secondary:hover { background: #f8f7fc; border-color: #d6d1ed; }
+    .stat-card { padding: 21px 22px; }
+    .stat-card h2 { margin: 0; font-size: 14px; }
+    .stat-block { margin-top: 16px; padding: 14px; border-radius: 13px; background: #f8f7fb; }
+    .stat-label { color: var(--muted); font-size: 10px; font-weight: 700; }
+    .stat-value { margin-top: 4px; font-size: 25px; font-weight: 850; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .streak-value { color: var(--purple); }
+    .finish-card { padding: 35px 34px 32px; text-align: center; }
+    .finish-icon { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 18px; border-radius: 20px; color: #6550d5; background: #f0edff; font-size: 28px; }
+    .finish-kicker { color: var(--purple); font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .finish-card h2 { margin: 8px 0 8px; font-size: 34px; letter-spacing: -.07em; }
+    .finish-copy { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .final-score { margin: 20px auto; padding: 15px; max-width: 210px; border: 1px solid var(--line); border-radius: 16px; }
+    .final-score strong { display: block; font-size: 34px; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .final-score span { color: var(--muted); font-size: 10px; font-weight: 700; }
+    .save-row { display: flex; gap: 8px; max-width: 340px; margin: 18px auto 10px; }
+    .save-row input { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); background: white; }
+    .save-row .primary { min-height: 44px; white-space: nowrap; background: var(--purple); color: white; }
+    .save-row .primary:hover { background: var(--purple-dark); box-shadow: 0 8px 22px #7355ed33; }
+    .saved-note { min-height: 17px; color: var(--green); font-size: 10px; font-weight: 750; }
+    .again { margin-top: 9px; }
+    .hidden { display: none !important; }
+    .footer-note { margin: 22px 2px 0; color: #989cab; font-size: 10px; text-align: center; }
+    @media (max-width: 780px) {
+      .page { padding: 19px 16px 35px; }
+      .topbar { margin-bottom: 20px; }
+      .layout { grid-template-columns: 1fr; }
+      .hero { min-height: 440px; padding: 34px 27px 28px; }
+      .hero::before { right: -175px; }
+      .hero::after { right: 38px; }
+      .side { grid-template-columns: 1fr 1fr; align-items: start; }
+      .leaderboard, .how-card, .stat-card { padding: 19px 17px; }
+    }
+    @media (max-width: 540px) {
+      .top-right { font-size: 10px; }
+      .hero { min-height: 470px; padding: 29px 22px 25px; }
+      .hero::before { opacity: .55; }
+      .hero-content { max-width: 100%; }
+      .under-button { display: block; margin: 12px 0 0; }
+      .side { grid-template-columns: 1fr; }
+      .game-card { padding: 21px 17px 22px; }
+      .choices { grid-template-columns: 1fr; gap: 8px; }
+      .choice { min-height: 53px; }
+      .question { min-height: 0; }
+      .timer-track { width: 54px; }
+      .finish-card { padding: 29px 18px 25px; }
+      .save-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">Q!</div><div>quickfire<small>THE BIG BRAIN GAME</small></div></div>
+      <div class="top-right"><span class="live-dot"></span> Made for curious minds</div>
+    </header>
+
+    <main class="layout">
+      <section class="main-column">
+        <section class="hero card" id="welcomeView">
+          <div class="hero-content">
+            <div class="eyebrow"><span class="spark">✦</span> Your next brain break</div>
+            <h1>Curiosity,<br>under pressure.</h1>
+            <p class="hero-copy">Twenty quick questions. Ten totally different topics. How many can you nail before the clock runs out?</p>
+            <div class="category-list" aria-label="Question categories">
+              <span class="category-chip">🔬 Science</span><span class="category-chip">🌎 Geography</span><span class="category-chip">➗ Math</span><span class="category-chip">📖 English</span><span class="category-chip">+ 6 more</span>
+            </div>
+            <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
+            <span class="under-button">20 questions · 15 sec each</span>
+            <div class="score-note">Fast answers earn more: <b>100 points + time bonus</b></div>
+          </div>
+        </section>
+
+        <section class="game-card card hidden" id="gameView" aria-live="polite">
+          <div class="game-top">
+            <div class="round-label">QUESTION <b id="questionNumber">01</b> <span style="color:#b4b6c2">/ 20</span></div>
+            <div class="score-pill">✦ <span id="scoreTop">0</span> pts</div>
+          </div>
+          <div class="progress-track" aria-label="Game progress"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="question-meta">
+            <div class="category-tag" id="categoryTag"></div>
+            <div class="timer" id="timerWrap"><div class="timer-track"><div class="timer-fill" id="timerFill"></div></div><span id="timerText">15s</span></div>
+          </div>
+          <h2 class="question" id="questionText"></h2>
+          <div class="choices" id="choices"></div>
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+          <div class="game-footer"><span class="quiet-note" id="roundHint">Trust your first instinct ✨</span><button class="secondary hidden" id="nextButton">Next question →</button></div>
+        </section>
+
+        <section class="finish-card card hidden" id="finishView">
+          <div class="finish-icon" id="finishIcon">✦</div>
+          <div class="finish-kicker">Round complete</div>
+          <h2 id="finishTitle">Nice work!</h2>
+          <div class="finish-copy" id="finishCopy">You made it through all 20 questions.</div>
+          <div class="final-score"><strong id="finalScore">0</strong><span>POINTS EARNED</span></div>
+          <div class="finish-copy">Add your name to the local leaderboard.</div>
+          <form class="save-row" id="scoreForm">
+            <input id="playerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your name">
+            <button class="primary" type="submit" id="saveButton">Save score</button>
+          </form>
+          <div class="saved-note" id="savedNote" aria-live="polite"></div>
+          <button class="secondary again" id="againButton">Play another round ↗</button>
+        </section>
+      </section>
+
+      <aside class="side">
+        <section class="leaderboard card" aria-labelledby="leaderHeading">
+          <div class="card-heading"><h2 id="leaderHeading">Hall of fame</h2><div class="heading-icon">♛</div></div>
+          <p class="subhead">The highest scores on this device</p>
+          <div class="leader-list" id="leaderList"></div>
+        </section>
+        <section class="how-card card" id="howCard">
+          <h2>How to play</h2>
+          <div class="how-item"><span class="how-num">01</span><span>Pick the right answer before time’s up.</span></div>
+          <div class="how-item"><span class="how-num">02</span><span>Score 100 plus up to 75 speed points.</span></div>
+          <div class="how-item"><span class="how-num">03</span><span>Finish all 20 to claim your place.</span></div>
+        </section>
+        <section class="stat-card card hidden" id="statCard">
+          <h2>This round</h2>
+          <div class="stat-block"><div class="stat-label">CORRECT ANSWERS</div><div class="stat-value" id="correctStat">0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span></div></div>
+          <div class="stat-block"><div class="stat-label">CURRENT STREAK</div><div class="stat-value streak-value" id="streakStat">0 🔥</div></div>
+        </section>
+      </aside>
+    </main>
+    <p class="footer-note">A fresh mix every round. Your scores and recent questions stay in this browser.</p>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { name: 'Science', icon: '🔬', questions: [
+        ['What is the closest star to Earth?', ['The Sun', 'Sirius', 'Proxima Centauri', 'Polaris'], 0, 'The Sun is our nearest star, about 150 million kilometers away.'],
+        ['Which gas do plants absorb from the air during photosynthesis?', ['Oxygen', 'Carbon dioxide', 'Nitrogen', 'Hydrogen'], 1, 'Plants use carbon dioxide, water, and sunlight to make sugars.'],
+        ['What is the basic unit that makes up all living things?', ['Atom', 'Organ', 'Cell', 'Tissue'], 2, 'Cells are the smallest structures that can carry out the processes of life.'],
+        ['Which part of an atom has a negative electric charge?', ['Proton', 'Neutron', 'Nucleus', 'Electron'], 3, 'Electrons have a negative charge and move around the atom’s nucleus.'],
+        ['At sea level, what temperature does water boil at in Celsius?', ['100°C', '0°C', '50°C', '212°C'], 0, 'At standard air pressure, water boils at 100 degrees Celsius.'],
+        ['What force pulls objects toward Earth?', ['Friction', 'Magnetism', 'Gravity', 'Electricity'], 2, 'Gravity is the attractive force between objects that have mass.'],
+        ['Which body system moves oxygen through the body in blood?', ['Digestive', 'Circulatory', 'Skeletal', 'Nervous'], 1, 'The heart and blood vessels form the circulatory system.'],
+        ['What is the change from a liquid to a gas called?', ['Freezing', 'Condensation', 'Melting', 'Evaporation'], 3, 'During evaporation, particles at a liquid’s surface escape as gas.'],
+        ['Which planet is famous for its large, visible rings?', ['Mars', 'Saturn', 'Venus', 'Mercury'], 1, 'Saturn’s rings are made mostly of ice and bits of rock.'],
+        ['What kind of energy travels from the Sun to Earth as light?', ['Sound energy', 'Chemical energy', 'Radiant energy', 'Nuclear energy'], 2, 'Radiant energy travels in waves, including visible light.']
+      ]},
+      { name: 'Geography', icon: '🌎', questions: [
+        ['What is the capital city of Japan?', ['Kyoto', 'Seoul', 'Tokyo', 'Osaka'], 2, 'Tokyo is Japan’s capital and one of the world’s largest urban areas.'],
+        ['Which is the largest ocean on Earth?', ['Atlantic Ocean', 'Pacific Ocean', 'Indian Ocean', 'Arctic Ocean'], 1, 'The Pacific Ocean covers more area than all Earth’s land combined.'],
+        ['The Nile River flows into which sea?', ['Red Sea', 'Arabian Sea', 'Black Sea', 'Mediterranean Sea'], 3, 'The Nile empties into the Mediterranean Sea in northern Egypt.'],
+        ['Which continent is also a country?', ['Australia', 'Europe', 'South America', 'Antarctica'], 0, 'Australia is both a country and the smallest continent.'],
+        ['What imaginary line circles Earth halfway between the poles?', ['Prime Meridian', 'Arctic Circle', 'Equator', 'Tropic of Capricorn'], 2, 'The Equator divides Earth into the Northern and Southern Hemispheres.'],
+        ['Which mountain range separates much of Europe from Asia?', ['Andes', 'Himalayas', 'Alps', 'Ural Mountains'], 3, 'The Ural Mountains are often used as part of the boundary between Europe and Asia.'],
+        ['In which country would you find the city of Barcelona?', ['Portugal', 'Spain', 'Italy', 'Greece'], 1, 'Barcelona is a major city in northeastern Spain.'],
+        ['Which is the biggest hot desert in the world?', ['Sahara', 'Gobi', 'Kalahari', 'Mojave'], 0, 'The Sahara stretches across much of northern Africa.'],
+        ['What is the capital of Canada?', ['Toronto', 'Vancouver', 'Ottawa', 'Montreal'], 2, 'Ottawa is in the province of Ontario, near the border with Quebec.'],
+        ['Which direction does the Sun appear to rise from?', ['North', 'West', 'South', 'East'], 3, 'Earth rotates eastward, so the Sun appears to rise in the east.']
+      ]},
+      { name: 'Math', icon: '➗', questions: [
+        ['What is 15% of 200?', ['20', '30', '15', '45'], 1, 'Ten percent of 200 is 20 and five percent is 10, so 15% is 30.'],
+        ['What is the area of a rectangle 8 cm long and 5 cm wide?', ['13 cm²', '26 cm²', '40 cm²', '80 cm²'], 2, 'Area is length times width: 8 × 5 = 40 square centimeters.'],
+        ['Which fraction is equal to 0.75?', ['3/4', '1/4', '2/5', '7/10'], 0, 'Three divided by four equals 0.75.'],
+        ['A triangle has angles of 45° and 65°. What is its third angle?', ['60°', '70°', '80°', '90°'], 1, 'Triangle angles total 180°, so 180 − 45 − 65 = 70°.'],
+        ['What is the value of 6²?', ['12', '18', '30', '36'], 3, 'Six squared means 6 multiplied by itself: 6 × 6 = 36.'],
+        ['What is the mean of 4, 6, 8, and 10?', ['6', '7', '8', '28'], 1, 'Add the values (28) and divide by 4 to get 7.'],
+        ['If x + 9 = 21, what is x?', ['10', '11', '12', '30'], 2, 'Subtract 9 from both sides: x = 12.'],
+        ['How many sides does a hexagon have?', ['Six', 'Five', 'Seven', 'Eight'], 0, 'The prefix “hexa-” means six.'],
+        ['What is 3/5 written as a percentage?', ['30%', '50%', '60%', '80%'], 2, '3 ÷ 5 = 0.6, which is 60 percent.'],
+        ['A fair coin is flipped once. What is the chance of getting heads?', ['1 in 4', '1 in 3', '1 in 2', 'Certain'], 2, 'There are two equally likely sides, so heads has a one-half chance.']
+      ]},
+      { name: 'English', icon: '📖', questions: [
+        ['Which word is a synonym for “enormous”?', ['Tiny', 'Huge', 'Quiet', 'Quick'], 1, '“Huge” and “enormous” both mean very large.'],
+        ['What is the past tense of “teach”?', ['Teached', 'Teaching', 'Taught', 'Teach'], 2, '“Taught” is the irregular past tense of “teach.”'],
+        ['In “The bright moon glowed,” which word is the adjective?', ['The', 'bright', 'moon', 'glowed'], 1, '“Bright” describes the noun “moon.”'],
+        ['Which punctuation mark usually ends a direct question?', ['Period', 'Comma', 'Colon', 'Question mark'], 3, 'A question mark goes at the end of a direct question.'],
+        ['What is the main character in a story called?', ['Protagonist', 'Narrator', 'Editor', 'Audience'], 0, 'The protagonist is the central character in a story.'],
+        ['Which sentence uses “their” correctly?', ['Their going to the park.', 'I put the book over their.', 'The students packed their lunches.', 'Their is a new student.'], 2, '“Their” shows that the lunches belong to the students.'],
+        ['What do we call a comparison using “like” or “as”?', ['Metaphor', 'Simile', 'Alliteration', 'Hyperbole'], 1, 'A simile compares two things using “like” or “as.”'],
+        ['Which word is an antonym of “ancient”?', ['Old', 'Historic', 'Aged', 'Modern'], 3, '“Modern” means relating to the present, the opposite of “ancient.”'],
+        ['What is the plural form of “mouse”?', ['Mouses', 'Mice', 'Mousees', 'Mices'], 1, '“Mice” is the standard plural of the animal “mouse.”'],
+        ['In a nonfiction book, what does an index help you find?', ['A story’s ending', 'The author’s opinion', 'Topics and page numbers', 'The book’s characters'], 2, 'An index lists topics alphabetically with the pages where they appear.']
+      ]},
+      { name: 'History', icon: '🏛️', questions: [
+        ['The ancient Olympic Games began in which country?', ['Greece', 'Egypt', 'China', 'Italy'], 0, 'The ancient games were held at Olympia in Greece.'],
+        ['Which document begins with “We the People” and sets up the U.S. government?', ['Declaration of Independence', 'U.S. Constitution', 'Bill of Rights', 'Emancipation Proclamation'], 1, 'The Constitution starts with the words “We the People.”'],
+        ['Who was the first person to walk on the Moon?', ['Buzz Aldrin', 'Yuri Gagarin', 'Neil Armstrong', 'John Glenn'], 2, 'Neil Armstrong stepped onto the Moon during Apollo 11 in 1969.'],
+        ['The pyramids at Giza were built by which ancient civilization?', ['Romans', 'Mayans', 'Persians', 'Egyptians'], 3, 'Ancient Egyptians built the pyramids as royal tombs.'],
+        ['What was the name of the trade route linking China and lands to the west?', ['Spice Road', 'Silk Road', 'Amber Trail', 'Royal Highway'], 1, 'The Silk Road was a network of trade routes across Asia and beyond.'],
+        ['Which civilization built Machu Picchu?', ['Aztec', 'Maya', 'Inca', 'Olmec'], 2, 'Machu Picchu was built by the Inca in the Andes of present-day Peru.'],
+        ['In what year did the first modern Olympic Games take place?', ['1896', '1900', '1888', '1920'], 0, 'The first modern Olympics were held in Athens, Greece, in 1896.'],
+        ['What did the ancient Romans use to carry water over long distances?', ['Canals', 'Aqueducts', 'Tunnels only', 'Windmills'], 1, 'Roman aqueducts used gravity to move water into towns and cities.'],
+        ['Which explorer’s 1492 voyage reached the Caribbean?', ['Ferdinand Magellan', 'James Cook', 'Vasco da Gama', 'Christopher Columbus'], 3, 'Columbus crossed the Atlantic in 1492 and reached Caribbean islands.'],
+        ['What wall was built over centuries to help protect northern China?', ['Berlin Wall', 'Hadrian’s Wall', 'Great Wall of China', 'Wailing Wall'], 2, 'Many Chinese states built and connected walls; the best-known sections date to the Ming dynasty.']
+      ]},
+      { name: 'Sports', icon: '🏀', questions: [
+        ['How many players from one basketball team are on the court at a time?', ['Five', 'Four', 'Six', 'Seven'], 0, 'Each basketball team has five players on the court.'],
+        ['In soccer, which player is allowed to use their hands inside their own penalty area?', ['Striker', 'Goalkeeper', 'Midfielder', 'Defender'], 1, 'The goalkeeper can handle the ball inside their own penalty area.'],
+        ['How many rings appear on the Olympic flag?', ['Four', 'Six', 'Five', 'Seven'], 2, 'The five rings represent the coming together of the world’s inhabited continents.'],
+        ['In tennis, what word means a score of zero?', ['Nil', 'Love', 'Blank', 'Deuce'], 1, 'Tennis uses “love” to mean a score of zero.'],
+        ['How many bases are on a baseball diamond, including home plate?', ['Three', 'Five', 'Six', 'Four'], 3, 'A baseball diamond has first, second, and third base, plus home plate.'],
+        ['Which sport uses a shuttlecock?', ['Badminton', 'Tennis', 'Volleyball', 'Squash'], 0, 'Badminton players hit a feathered or plastic shuttlecock over a net.'],
+        ['A marathon race is about how many kilometers long?', ['21 km', '30 km', '42 km', '50 km'], 2, 'The official marathon distance is 42.195 kilometers.'],
+        ['In which sport would you perform a “slam dunk”?', ['Golf', 'Basketball', 'Swimming', 'Hockey'], 1, 'A slam dunk is a basketball shot where the player puts the ball directly through the hoop.'],
+        ['What color jersey does the leader of the Tour de France wear?', ['Green', 'Polka-dot', 'White', 'Yellow'], 3, 'The overall race leader wears the famous yellow jersey.'],
+        ['In baseball, how many strikes usually make an out?', ['Three', 'Two', 'Four', 'Five'], 0, 'A batter is out after three strikes, with some special rules for foul balls.']
+      ]},
+      { name: 'Gaming', icon: '🎮', questions: [
+        ['In Minecraft, which material is most often used to craft a basic pickaxe?', ['Glass', 'Wood planks', 'Wool', 'Sand'], 1, 'Wood planks can be made into sticks and used to craft a wooden pickaxe.'],
+        ['In chess, which piece can move in an L shape?', ['Bishop', 'Rook', 'Knight', 'Queen'], 2, 'The knight moves two squares one way and one square sideways.'],
+        ['What is the name of the princess often rescued in the Super Mario games?', ['Peach', 'Zelda', 'Daisy', 'Rosalina'], 0, 'Princess Peach is a central character in many Super Mario adventures.'],
+        ['In a standard deck-building game, what does “HP” usually stand for?', ['High points', 'Hero power', 'Hit position', 'Health points'], 3, 'HP usually means health points, a measure of how much damage a character can take.'],
+        ['What color are the ghosts in the classic Pac-Man game?', ['Only blue', 'Red, pink, cyan, and orange', 'Green and yellow', 'Black and white'], 1, 'The four classic ghosts are Blinky, Pinky, Inky, and Clyde.'],
+        ['In Pokémon games, what type is super effective against Water?', ['Fire', 'Rock', 'Electric', 'Ice'], 2, 'Electric-type moves are super effective against Water-type Pokémon.'],
+        ['What does a game’s “NPC” usually mean?', ['New player challenge', 'Network play code', 'Next point count', 'Non-player character'], 3, 'An NPC is a character controlled by the game rather than a player.'],
+        ['In Tetris, what happens when you fill a horizontal row with blocks?', ['The row clears', 'The game pauses', 'Blocks turn gold', 'You lose a life'], 0, 'A completed horizontal line disappears and earns points.'],
+        ['What is the goal in the game Among Us for the Crewmates?', ['Collect every coin', 'Find the Impostor and finish tasks', 'Reach the final level', 'Build a base'], 1, 'Crewmates work on tasks and try to identify the Impostor.'],
+        ['In a racing game, what does a “checkpoint” usually do?', ['Adds a new car', 'Ends the race', 'Saves progress along the course', 'Changes the controls'], 2, 'Checkpoints mark progress and often let a racer restart from a recent spot.']
+      ]},
+      { name: 'Nature', icon: '🌿', questions: [
+        ['What is the largest animal on Earth?', ['Blue whale', 'African elephant', 'Giraffe', 'Great white shark'], 0, 'The blue whale is the largest animal known to have lived on Earth.'],
+        ['What do caterpillars turn into?', ['Beetles', 'Butterflies or moths', 'Dragonflies', 'Spiders'], 1, 'Caterpillars change into adult butterflies or moths through metamorphosis.'],
+        ['Which of these animals is a mammal that lays eggs?', ['Dolphin', 'Koala', 'Platypus', 'Penguin'], 2, 'The platypus is one of the few egg-laying mammals.'],
+        ['What is a group of wolves called?', ['A school', 'A flock', 'A herd', 'A pack'], 3, 'Wolves that live and hunt together form a pack.'],
+        ['Which part of a plant usually takes in water from the soil?', ['Roots', 'Flowers', 'Leaves', 'Fruit'], 0, 'Roots absorb water and minerals and help anchor a plant.'],
+        ['What is the process called when birds travel seasonally to another place?', ['Hibernation', 'Migration', 'Camouflage', 'Pollination'], 1, 'Migration is a regular seasonal journey made by many animals.'],
+        ['Which biome is known for very little rainfall and cacti?', ['Rainforest', 'Tundra', 'Desert', 'Grassland'], 2, 'Deserts receive very little precipitation, and many plants are adapted to dry conditions.'],
+        ['What is the name for an animal that eats both plants and animals?', ['Herbivore', 'Carnivore', 'Producer', 'Omnivore'], 3, 'Omnivores eat food from both plant and animal sources.'],
+        ['Which insect is especially important for pollinating many flowers and crops?', ['Honeybee', 'Mosquito', 'Ant', 'Termite'], 0, 'Honeybees carry pollen between flowers as they gather nectar.'],
+        ['What do we call a young frog before it grows legs?', ['Newt', 'Tadpole', 'Polliwog egg', 'Froglet'], 1, 'A tadpole is the aquatic larval stage of a frog.']
+      ]},
+      { name: 'Technology', icon: '💡', questions: [
+        ['What does “www” stand for in a website address?', ['Wide Web Window', 'World Wire Web', 'World Wide Web', 'Web World Wide'], 2, 'WWW is short for World Wide Web.'],
+        ['Which device is commonly used to move a pointer on a computer screen?', ['Router', 'Printer', 'Microphone', 'Mouse'], 3, 'A computer mouse controls the on-screen pointer.'],
+        ['What is a strong password most likely to include?', ['A mix of letters, numbers, and symbols', 'Your first name only', 'The word “password”', 'Your birthday only'], 0, 'Long, unique passwords with a mix of characters are harder to guess.'],
+        ['What does GPS help a device figure out?', ['Battery temperature', 'Its location', 'Screen brightness', 'Internet speed'], 1, 'GPS uses signals from satellites to estimate a device’s location.'],
+        ['Which of these is an input device?', ['Monitor', 'Speaker', 'Keyboard', 'Projector'], 2, 'A keyboard sends typed information into a computer.'],
+        ['What is the main job of a web browser?', ['Edit photos', 'Print documents', 'Store electricity', 'Open and display websites'], 3, 'Browsers such as Firefox, Chrome, and Safari display web pages.'],
+        ['What does “download” mean?', ['Copy data from the internet to your device', 'Delete every file', 'Turn off Wi-Fi', 'Send a letter by mail'], 0, 'Downloading transfers data from another computer or service to your device.'],
+        ['Which unit is commonly used to measure digital file size?', ['Liter', 'Byte', 'Meter', 'Watt'], 1, 'Bytes and larger units such as kilobytes and gigabytes measure digital data.'],
+        ['What is a robot?', ['A kind of battery', 'A computer game screen', 'A machine that can carry out tasks automatically', 'A type of internet cable'], 2, 'Robots are programmable machines that perform tasks, often using sensors and motors.'],
+        ['What does Wi-Fi let devices do?', ['Take underwater photos', 'Charge without power', 'Make phone calls without a microphone', 'Connect to a network wirelessly'], 3, 'Wi-Fi sends data between devices and a network using radio signals.']
+      ]},
+      { name: 'Arts & Music', icon: '🎨', questions: [
+        ['How many strings does a standard violin have?', ['Four', 'Three', 'Five', 'Six'], 0, 'A standard violin has four strings, usually tuned in fifths.'],
+        ['Which paint colors are traditionally called primary colors?', ['Green, orange, purple', 'Red, yellow, blue', 'Black, white, gray', 'Pink, brown, teal'], 1, 'In traditional color mixing, red, yellow, and blue are the primary colors.'],
+        ['What is the name of the symbol at the start of a music staff that indicates pitch?', ['Rest', 'Bar line', 'Clef', 'Sharp'], 2, 'A clef, such as the treble clef, identifies the pitch of notes on the staff.'],
+        ['Which artist painted the ceiling of the Sistine Chapel?', ['Leonardo da Vinci', 'Raphael', 'Donatello', 'Michelangelo'], 3, 'Michelangelo painted the famous ceiling in the Vatican between 1508 and 1512.'],
+        ['How many beats does a whole note usually get in 4/4 time?', ['Four', 'One', 'Two', 'Eight'], 0, 'In 4/4 time, a whole note lasts for four quarter-note beats.'],
+        ['What is a sculpture?', ['A poem with a rhyme', 'A three-dimensional work of art', 'A kind of dance step', 'A musical scale'], 1, 'Sculptures are three-dimensional artworks made from materials like stone, clay, or metal.'],
+        ['Which instrument has black and white keys?', ['Trumpet', 'Drum kit', 'Piano', 'Flute'], 2, 'A piano has a keyboard of black and white keys.'],
+        ['What is the term for the speed of a piece of music?', ['Harmony', 'Volume', 'Pitch', 'Tempo'], 3, 'Tempo tells how fast or slow the music is played.'],
+        ['Which art technique uses small dots of color to form an image?', ['Pointillism', 'Origami', 'Etching', 'Collage'], 0, 'Pointillism builds an image from many small, distinct dots of color.'],
+        ['What is the highest common adult female singing voice?', ['Alto', 'Soprano', 'Tenor', 'Bass'], 1, 'Soprano is typically the highest vocal range in a choir.']
+      ]}
+    ];
+
+    const TOTAL = 20;
+    const SECONDS = 15;
+    const HISTORY_KEY = 'quickfire.recent.v1';
+    const SCORES_KEY = 'quickfire.scores.v1';
+    let gameQuestions = [];
+    let questionIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let streak = 0;
+    let timeLeft = SECONDS;
+    let timerId = null;
+    let locked = false;
+    let scoreSaved = false;
+    const allQuestions = CATEGORIES.flatMap(category => category.questions.map((q, i) => ({
+      id: category.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-' + i,
+      category: category.name, icon: category.icon, text: q[0], answers: q[1], correct: q[2], explanation: q[3]
+    })));
+
+    const $ = id => document.getElementById(id);
+    const shuffle = items => {
+      const array = [...items];
+      for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; }
+      return array;
+    };
+    function readJSON(key, fallback) {
+      try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch { return fallback; }
+    }
+    function loadRecent() {
+      const saved = readJSON(HISTORY_KEY, []);
+      return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
+    }
+    function chooseQuestions() {
+      const recent = loadRecent();
+      let available = allQuestions.filter(q => !recent.includes(q.id));
+      // Keep a full round available even after an unusually long run of games.
+      if (available.length < TOTAL) available = [...allQuestions];
+      const picked = [];
+      // Draw two from every category for a varied, balanced round.
+      for (const category of CATEGORIES) {
+        const group = shuffle(available.filter(q => q.category === category.name));
+        picked.push(...group.slice(0, 2));
+      }
+      if (picked.length < TOTAL) {
+        const used = new Set(picked.map(q => q.id));
+        picked.push(...shuffle(available.filter(q => !used.has(q.id))).slice(0, TOTAL - picked.length));
+      }
+      const round = shuffle(picked).slice(0, TOTAL);
+      const newRecent = [...recent, ...round.map(q => q.id)].slice(-60);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(newRecent)); } catch { /* The round can still be played when storage is unavailable. */ }
+      return round;
+    }
+    function renderLeaderboard() {
+      const scores = readJSON(SCORES_KEY, []);
+      const list = $('leaderList');
+      list.replaceChildren();
+      if (!Array.isArray(scores) || scores.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-board';
+        empty.innerHTML = '<span>🏁</span>Be the first to set a high score.';
+        list.append(empty);
+        return;
+      }
+      scores.slice(0, 5).forEach((entry, index) => {
+        const row = document.createElement('div'); row.className = 'leader-row';
+        const rank = document.createElement('div'); rank.className = 'rank' + (index === 0 ? ' top' : ''); rank.textContent = String(index + 1).padStart(2, '0');
+        const nameWrap = document.createElement('div');
+        const name = document.createElement('div'); name.className = 'leader-name'; name.textContent = entry.name || 'Player';
+        const date = document.createElement('div'); date.className = 'leader-date'; date.textContent = entry.date || 'Quickfire';
+        nameWrap.append(name, date);
+        const points = document.createElement('div'); points.className = 'leader-score'; points.textContent = Number(entry.score || 0).toLocaleString() + ' pts';
+        row.append(rank, nameWrap, points); list.append(row);
+      });
+    }
+    function beginGame() {
+      clearInterval(timerId);
+      gameQuestions = chooseQuestions(); questionIndex = 0; score = 0; correctCount = 0; streak = 0; locked = false; scoreSaved = false;
+      $('welcomeView').classList.add('hidden'); $('finishView').classList.add('hidden'); $('gameView').classList.remove('hidden'); $('statCard').classList.remove('hidden'); $('howCard').classList.add('hidden');
+      $('scoreTop').textContent = '0'; $('correctStat').innerHTML = '0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span>'; $('streakStat').textContent = '0 🔥';
+      showQuestion();
+    }
+    function showQuestion() {
+      clearInterval(timerId); locked = false;
+      const q = gameQuestions[questionIndex];
+      $('questionNumber').textContent = String(questionIndex + 1).padStart(2, '0');
+      $('progressFill').style.width = (questionIndex / TOTAL * 100) + '%';
+      $('categoryTag').textContent = q.icon + '  ' + q.category;
+      $('questionText').textContent = q.text;
+      $('feedback').className = 'feedback'; $('feedback').textContent = '';
+      $('nextButton').classList.add('hidden'); $('roundHint').textContent = 'Trust your first instinct ✨';
+      const choices = $('choices'); choices.replaceChildren();
+      const order = shuffle(q.answers.map((text, index) => ({ text, index })));
+      order.forEach((option, visibleIndex) => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'choice'; button.dataset.answer = option.index;
+        const letter = document.createElement('span'); letter.className = 'choice-letter'; letter.textContent = String.fromCharCode(65 + visibleIndex);
+        const text = document.createElement('span'); text.className = 'choice-text'; text.textContent = option.text;
+        button.append(letter, text); button.addEventListener('click', () => answer(option.index)); choices.append(button);
+      });
+      timeLeft = SECONDS; updateTimer();
+      const deadline = Date.now() + SECONDS * 1000;
+      timerId = setInterval(() => {
+        timeLeft = Math.max(0, (deadline - Date.now()) / 1000);
+        updateTimer();
+        if (timeLeft <= 0) { clearInterval(timerId); expireQuestion(); }
+      }, 100);
+    }
+    function updateTimer() {
+      const rounded = Math.ceil(timeLeft);
+      $('timerText').textContent = rounded + 's';
+      $('timerFill').style.width = Math.max(0, timeLeft / SECONDS * 100) + '%';
+      $('timerWrap').classList.toggle('low', timeLeft <= 5);
+    }
+    function lockChoices(chosen, timedOut = false) {
+      locked = true; clearInterval(timerId);
+      const q = gameQuestions[questionIndex];
+      document.querySelectorAll('.choice').forEach(button => {
+        button.disabled = true;
+        const answerIndex = Number(button.dataset.answer);
+        if (answerIndex === q.correct) button.classList.add('is-correct');
+        else if (answerIndex === chosen) button.classList.add('is-wrong');
+      });
+      const feedback = $('feedback');
+      if (timedOut) {
+        streak = 0; feedback.className = 'feedback timeout'; feedback.innerHTML = '<b>⏱ Time’s up.</b> ' + escapeHTML(q.explanation);
+      } else if (chosen === q.correct) {
+        correctCount++; streak++;
+        const earned = 100 + Math.ceil(timeLeft) * 5;
+        score += earned;
+        feedback.className = 'feedback'; feedback.innerHTML = '<b>✓ +' + earned + ' points.</b> ' + escapeHTML(q.explanation);
+      } else {
+        streak = 0; feedback.className = 'feedback wrong'; feedback.innerHTML = '<b>Not quite.</b> ' + escapeHTML(q.explanation);
+      }
+      $('scoreTop').textContent = score.toLocaleString();
+      $('correctStat').innerHTML = correctCount + ' <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span>';
+      $('streakStat').textContent = streak + ' 🔥';
+      $('roundHint').textContent = timedOut ? 'Shake it off. Next one’s yours.' : (chosen === q.correct ? 'Nice one. Keep that streak going!' : 'Reset and go again.');
+      $('nextButton').textContent = questionIndex === TOTAL - 1 ? 'See your results →' : 'Next question →';
+      $('nextButton').classList.remove('hidden');
+    }
+    function answer(index) {
+      if (locked) return;
+      lockChoices(index, false);
+    }
+    function expireQuestion() { if (!locked) lockChoices(null, true); }
+    function advance() {
+      if (!locked) return;
+      questionIndex++;
+      if (questionIndex >= TOTAL) finishGame(); else showQuestion();
+    }
+    function finishGame() {
+      clearInterval(timerId);
+      $('gameView').classList.add('hidden'); $('statCard').classList.add('hidden'); $('finishView').classList.remove('hidden');
+      $('finalScore').textContent = score.toLocaleString();
+      $('finishTitle').textContent = score >= 2500 ? 'Brain on fire!' : score >= 1500 ? 'Nice work!' : 'Round complete!';
+      $('finishCopy').textContent = 'You got ' + correctCount + ' out of 20 right. ' + (correctCount >= 15 ? 'That’s a seriously sharp run.' : 'Ready to take another shot?');
+      $('finishIcon').textContent = correctCount >= 15 ? '🏆' : '✦';
+      $('playerName').value = ''; $('savedNote').textContent = ''; $('saveButton').disabled = false; $('saveButton').textContent = 'Save score'; scoreSaved = false;
+      renderLeaderboard();
+    }
+    function saveScore(event) {
+      event.preventDefault();
+      if (scoreSaved) return;
+      const name = $('playerName').value.trim() || 'Player';
+      const existing = readJSON(SCORES_KEY, []);
+      const scores = Array.isArray(existing) ? existing : [];
+      const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date());
+      scores.push({ name, score, correct: correctCount, date, savedAt: Date.now() });
+      scores.sort((a, b) => b.score - a.score || a.savedAt - b.savedAt);
+      try { localStorage.setItem(SCORES_KEY, JSON.stringify(scores.slice(0, 10))); } catch { $('savedNote').textContent = 'Could not save on this browser.'; return; }
+      scoreSaved = true; $('saveButton').disabled = true; $('saveButton').textContent = 'Saved ✓'; $('savedNote').textContent = 'Your score is on the board.'; renderLeaderboard();
+    }
+    function escapeHTML(value) {
+      return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    }
+    $('startButton').addEventListener('click', beginGame);
+    $('againButton').addEventListener('click', beginGame);
+    $('nextButton').addEventListener('click', advance);
+    $('scoreForm').addEventListener('submit', saveScore);
+    document.addEventListener('keydown', event => {
+      if ($('gameView').classList.contains('hidden')) return;
+      if (!locked && /^[1-4]$/.test(event.key)) {
+        const buttons = [...document.querySelectorAll('.choice:not(:disabled)')]; buttons[Number(event.key) - 1]?.click();
+      } else if (locked && (event.key === 'Enter' || event.key === ' ')) advance();
+    });
+    renderLeaderboard();
+  </script>
+</body>
+</html>
