@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quickfire-leaderboard",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "quickfire-leaderboard",
+      "database_id": "20c066bb-dac1-4de3-a0b5-155f5dd7f66e"
+    }
+  ]
+}

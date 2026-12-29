@@ -49,6 +49,10 @@
     .hero-copy { max-width: 390px; margin: 0; color: #c5c2db; font-size: 15px; line-height: 1.65; }
     .category-list { display: flex; flex-wrap: wrap; gap: 7px; max-width: 390px; margin: 23px 0 25px; }
     .category-chip { padding: 7px 10px; border: 1px solid #ffffff26; border-radius: 99px; color: #e5e2f4; background: #ffffff0c; font-size: 10px; font-weight: 700; }
+    .category-picker { display: grid; gap: 7px; max-width: 260px; margin: 0 0 17px; color: #d6d1ff; font-size: 11px; font-weight: 750; }
+    .category-picker select { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 11px; background: #ffffff12; color: white; font: inherit; cursor: pointer; }
+    .category-picker select option { color: #182039; background: white; }
+    .category-picker select:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
     .primary { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 49px; padding: 0 19px; border: 0; border-radius: 13px; background: var(--lime); color: #242b20; font-weight: 850; font-size: 13px; cursor: pointer; transition: transform .16s, box-shadow .16s, background .16s; }
     .primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #d7f36a33; background: #e2fa83; }
     .primary:focus-visible, .choice:focus-visible, input:focus-visible, .secondary:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
@@ -171,13 +175,21 @@
           <div class="hero-content">
             <div class="eyebrow"><span class="spark">✦</span> Your next brain break</div>
             <h1>Curiosity,<br>under pressure.</h1>
-            <p class="hero-copy">Twenty quick questions. Ten totally different topics. How many can you nail before the clock runs out?</p>
+            <p class="hero-copy">Pick a topic or mix them all. Answer 20 quick questions before the clock runs out.</p>
             <div class="category-list" aria-label="Question categories">
               <span class="category-chip">🔬 Science</span><span class="category-chip">🌎 Geography</span><span class="category-chip">➗ Math</span><span class="category-chip">📖 English</span><span class="category-chip">+ 6 more</span>
             </div>
+            <label class="category-picker" for="categorySelect">Choose your round
+              <select id="categorySelect">
+                <option value="">Mixed categories</option>
+                <option>Science</option><option>Geography</option><option>Math</option><option>English</option>
+                <option>History</option><option>Sports</option><option>Gaming</option><option>Nature</option>
+                <option>Technology</option><option>Arts &amp; Music</option>
+              </select>
+            </label>
             <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
             <span class="under-button">20 questions · 15 sec each</span>
-            <div class="score-note">Fast answers earn more: <b>100 points + time bonus</b></div>
+            <div class="score-note">Correct answers: <b>100 base + up to 15 speed + 25 combo points</b></div>
           </div>
         </section>
 
@@ -203,26 +215,27 @@
           <h2 id="finishTitle">Nice work!</h2>
           <div class="finish-copy" id="finishCopy">You made it through all 20 questions.</div>
           <div class="final-score"><strong id="finalScore">0</strong><span>POINTS EARNED</span></div>
-          <div class="finish-copy">Add your name to the local leaderboard.</div>
+          <div class="finish-copy">Add your name to the shared leaderboard.</div>
           <form class="save-row" id="scoreForm">
             <input id="playerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your name">
             <button class="primary" type="submit" id="saveButton">Save score</button>
           </form>
           <div class="saved-note" id="savedNote" aria-live="polite"></div>
-          <button class="secondary again" id="againButton">Play another round ↗</button>
+          <button class="secondary again" id="againButton">Play this category again ↗</button>
+          <button class="secondary again" id="menuButton">Choose a category</button>
         </section>
       </section>
 
       <aside class="side">
         <section class="leaderboard card" aria-labelledby="leaderHeading">
           <div class="card-heading"><h2 id="leaderHeading">Hall of fame</h2><div class="heading-icon">♛</div></div>
-          <p class="subhead">The highest scores on this device</p>
+          <p class="subhead">The highest scores from every player</p>
           <div class="leader-list" id="leaderList"></div>
         </section>
         <section class="how-card card" id="howCard">
           <h2>How to play</h2>
           <div class="how-item"><span class="how-num">01</span><span>Pick the right answer before time’s up.</span></div>
-          <div class="how-item"><span class="how-num">02</span><span>Score 100 plus up to 75 speed points.</span></div>
+          <div class="how-item"><span class="how-num">02</span><span>Earn base, speed, and combo points.</span></div>
           <div class="how-item"><span class="how-num">03</span><span>Finish all 20 to claim your place.</span></div>
         </section>
         <section class="stat-card card hidden" id="statCard">
@@ -359,11 +372,361 @@
       ]}
     ];
 
+    // Additional curated questions give every category enough variety for a full round.
+    const EXTRA_QUESTIONS = {
+      Science: [
+        ['Which part of a plant takes in most of its water?', ['Roots', 'Flowers', 'Fruit', 'Seeds'], 0, 'Roots absorb water and minerals from the soil.'],
+        ['What is the center of our solar system?', ['Earth', 'The Sun', 'The Moon', 'Jupiter'], 1, 'The planets orbit the Sun, which is at the center of our solar system.'],
+        ['Which state of matter keeps its own shape?', ['Gas', 'Liquid', 'Solid', 'Vapor'], 2, 'A solid keeps its shape unless a force changes it.'],
+        ['What is the name for an animal that eats only plants?', ['Carnivore', 'Omnivore', 'Scavenger', 'Herbivore'], 3, 'Herbivores get their food from plants.'],
+        ['Which organ pumps blood around the human body?', ['Heart', 'Lung', 'Stomach', 'Kidney'], 0, 'The heart pumps blood through blood vessels.'],
+        ['What do we call a scientist who studies rocks?', ['Astronomer', 'Geologist', 'Biologist', 'Meteorologist'], 1, 'Geologists study rocks, Earth materials, and the processes that shape Earth.'],
+        ['What is the main gas in Earth’s atmosphere?', ['Oxygen', 'Carbon dioxide', 'Nitrogen', 'Hydrogen'], 2, 'Nitrogen makes up about 78 percent of the atmosphere.'],
+        ['Which simple machine is a sloping surface?', ['Pulley', 'Wheel and axle', 'Lever', 'Inclined plane'], 3, 'A ramp is an example of an inclined plane.'],
+        ['What do bees collect from flowers to make honey?', ['Nectar', 'Sap', 'Dew', 'Pollen only'], 0, 'Bees turn flower nectar into honey.'],
+        ['Which planet is closest to the Sun?', ['Venus', 'Mercury', 'Earth', 'Mars'], 1, 'Mercury is the innermost planet in our solar system.']
+      ],
+      Geography: [
+        ['Which country is home to the city of Cairo?', ['Morocco', 'Kenya', 'Egypt', 'Greece'], 2, 'Cairo is Egypt’s capital, near the Nile River.'],
+        ['What is the capital of France?', ['Lyon', 'Nice', 'Marseille', 'Paris'], 3, 'Paris is the capital and largest city of France.'],
+        ['Which continent is the Amazon rainforest mostly in?', ['South America', 'Africa', 'Asia', 'Europe'], 0, 'Most of the Amazon rainforest is in Brazil and other South American countries.'],
+        ['Which U.S. state is made up of islands in the Pacific Ocean?', ['Alaska', 'Hawaii', 'Florida', 'Oregon'], 1, 'Hawaii is an island state in the central Pacific Ocean.'],
+        ['What is the capital of Italy?', ['Venice', 'Milan', 'Rome', 'Naples'], 2, 'Rome is Italy’s capital and was the center of the ancient Roman Empire.'],
+        ['Which ocean lies between Africa and Australia?', ['Atlantic', 'Arctic', 'Pacific', 'Indian'], 3, 'The Indian Ocean is between Africa, Asia, and Australia.'],
+        ['Which country has a maple leaf on its flag?', ['Canada', 'Mexico', 'Ireland', 'Norway'], 0, 'Canada’s flag features a red maple leaf.'],
+        ['What is the capital of the United Kingdom?', ['Dublin', 'London', 'Edinburgh', 'Cardiff'], 1, 'London is the capital of the United Kingdom.'],
+        ['Which continent contains the Sahara Desert?', ['Asia', 'Australia', 'Africa', 'South America'], 2, 'The Sahara stretches across northern Africa.'],
+        ['What is the capital of Mexico?', ['Cancún', 'Monterrey', 'Guadalajara', 'Mexico City'], 3, 'Mexico City is the capital of Mexico.']
+      ],
+      Math: [
+        ['What is 9 × 7?', ['63', '56', '72', '49'], 0, 'Nine groups of seven equal 63.'],
+        ['What is 144 divided by 12?', ['10', '12', '14', '16'], 1, '12 × 12 = 144, so 144 ÷ 12 = 12.'],
+        ['How many degrees are in a right angle?', ['45', '90', '180', '360'], 1, 'A right angle measures 90 degrees.'],
+        ['What is the perimeter of a square with sides of 6 cm?', ['12 cm', '18 cm', '24 cm', '36 cm'], 2, 'A square has four equal sides, so 4 × 6 = 24 cm.'],
+        ['Which number is a prime number?', ['21', '27', '33', '29'], 3, '29 has no whole-number factors other than 1 and 29.'],
+        ['What is 2.5 + 1.75?', ['4.25', '3.25', '4.15', '3.75'], 0, 'Align the decimal points: 2.50 + 1.75 = 4.25.'],
+        ['What is 3³?', ['9', '27', '18', '81'], 1, 'Three cubed is 3 × 3 × 3, which equals 27.'],
+        ['A dozen is how many?', ['10', '11', '12', '20'], 2, 'A dozen means 12 items.'],
+        ['What is the median of 2, 5, and 9?', ['2', '9', '16', '5'], 3, 'The median is the middle value when numbers are in order.'],
+        ['How many centimeters are in one meter?', ['100', '10', '1,000', '50'], 0, 'One meter is equal to 100 centimeters.']
+      ],
+      English: [
+        ['Which word is a noun?', ['Quickly', 'River', 'Bright', 'Carefully'], 1, 'A river is a person, place, thing, or idea, so it is a noun.'],
+        ['Which word is a verb in “The dog barked loudly”?', ['The', 'dog', 'barked', 'loudly'], 2, '“Barked” tells what the dog did.'],
+        ['What is the plural of “child”?', ['Childs', 'Childes', 'Childrens', 'Children'], 3, '“Children” is the irregular plural form of “child.”'],
+        ['Which word means the same as “begin”?', ['Start', 'Finish', 'Pause', 'Forget'], 0, '“Start” and “begin” have similar meanings.'],
+        ['What is the opposite of “generous”?', ['Kind', 'Selfish', 'Helpful', 'Friendly'], 1, 'A selfish person is unwilling to share, the opposite of generous.'],
+        ['Which sentence is written in the future tense?', ['I walked home.', 'I walk home.', 'I will walk home.', 'I am walking home.'], 2, '“Will walk” describes an action that will happen in the future.'],
+        ['What do quotation marks usually show?', ['A question', 'A list', 'A title only', 'Someone’s exact words'], 3, 'Quotation marks surround words spoken or written exactly.'],
+        ['Which is a compound word?', ['Sunflower', 'Sunny', 'Flowering', 'Sunlighted'], 0, '“Sunflower” joins the words “sun” and “flower.”'],
+        ['What is the subject in “The little bird sang”?', ['sang', 'The little bird', 'little', 'bird sang'], 1, 'The little bird is who or what the sentence is about.'],
+        ['Which word is an adverb in “She ran quickly”?', ['She', 'ran', 'quickly', 'None'], 2, '“Quickly” describes how she ran.']
+      ],
+      History: [
+        ['Which ancient civilization built the Colosseum?', ['Greeks', 'Egyptians', 'Incas', 'Romans'], 3, 'The Romans built the Colosseum in the city of Rome.'],
+        ['What document declared the American colonies independent in 1776?', ['Declaration of Independence', 'U.S. Constitution', 'Magna Carta', 'Mayflower Compact'], 0, 'The Declaration of Independence announced the colonies’ separation from Britain.'],
+        ['Who was the first U.S. president?', ['Thomas Jefferson', 'George Washington', 'Abraham Lincoln', 'John Adams'], 1, 'George Washington served as the first U.S. president.'],
+        ['Which ancient people developed a writing system called hieroglyphics?', ['Romans', 'Greeks', 'Egyptians', 'Vikings'], 2, 'Ancient Egyptians used hieroglyphs as a writing system.'],
+        ['The Renaissance began in which European country?', ['France', 'England', 'Germany', 'Italy'], 3, 'The Renaissance began in Italy and later spread across Europe.'],
+        ['What was the name of the ship that carried the Pilgrims to North America in 1620?', ['Mayflower', 'Endeavour', 'Santa Maria', 'Beagle'], 0, 'The Pilgrims crossed the Atlantic aboard the Mayflower.'],
+        ['Which U.S. holiday honors people who served in the armed forces?', ['Labor Day', 'Veterans Day', 'Memorial Day', 'Independence Day'], 1, 'Veterans Day honors military veterans who served in the U.S. armed forces.'],
+        ['Who invented the movable-type printing press in Europe?', ['Galileo Galilei', 'Leonardo da Vinci', 'Johannes Gutenberg', 'Isaac Newton'], 2, 'Gutenberg’s press helped books and ideas spread more widely.'],
+        ['The Great Fire of 1666 badly damaged which city?', ['Paris', 'Rome', 'Dublin', 'London'], 3, 'The Great Fire of London burned through much of the city in 1666.'],
+        ['Which ancient city was buried by the eruption of Mount Vesuvius?', ['Pompeii', 'Athens', 'Carthage', 'Sparta'], 0, 'Pompeii was buried by ash when Mount Vesuvius erupted in 79 CE.']
+      ],
+      Sports: [
+        ['How many points is a free throw worth in basketball?', ['Two', 'One', 'Three', 'Four'], 1, 'A successful free throw is worth one point.'],
+        ['How many players are on the field for one soccer team?', ['Nine', 'Ten', 'Eleven', 'Twelve'], 2, 'A soccer team has eleven players on the field, including the goalkeeper.'],
+        ['In which sport is the Stanley Cup awarded?', ['Baseball', 'Basketball', 'Soccer', 'Ice hockey'], 3, 'The Stanley Cup is awarded to the champion of the NHL ice hockey playoffs.'],
+        ['How many holes are in a standard round of golf?', ['18', '9', '12', '21'], 0, 'A standard round of golf has 18 holes.'],
+        ['In baseball, how many outs does a team get in each inning?', ['Two', 'Three', 'Four', 'Six'], 1, 'A team gets three outs while batting in each half-inning.'],
+        ['Which sport is played at Wimbledon?', ['Cricket', 'Golf', 'Tennis', 'Rugby'], 2, 'Wimbledon is a famous tennis tournament played in England.'],
+        ['What shape is a standard soccer ball made from panels arranged into?', ['A cube', 'A pyramid', 'A cylinder', 'A sphere'], 3, 'A soccer ball is spherical so it can roll and be kicked in any direction.'],
+        ['How many points is a touchdown worth in American football, before the extra point?', ['Six', 'Three', 'One', 'Seven'], 0, 'A touchdown is worth six points before any extra-point attempt.'],
+        ['Which sport uses a pommel horse?', ['Swimming', 'Gymnastics', 'Wrestling', 'Track'], 1, 'The pommel horse is an apparatus used in men’s artistic gymnastics.'],
+        ['What is the name for three strikes in a row in bowling?', ['Spare', 'Split', 'Turkey', 'Frame'], 2, 'Three consecutive strikes are commonly called a turkey.']
+      ],
+      Gaming: [
+        ['In chess, which piece moves diagonally?', ['Rook', 'Knight', 'King', 'Bishop'], 3, 'A bishop can move any number of open squares diagonally.'],
+        ['What is the name of the blue hedgehog in Sega games?', ['Sonic', 'Tails', 'Knuckles', 'Shadow'], 0, 'Sonic the Hedgehog is Sega’s well-known speedy character.'],
+        ['In a platform game, what does a player usually do to get past obstacles?', ['Sail', 'Jump', 'Cook', 'Paint'], 1, 'Platform games often involve jumping between platforms and over hazards.'],
+        ['What does “co-op” usually mean in a video game?', ['One player only', 'A game update', 'Players work together', 'A game ending'], 2, 'Co-op is short for cooperative play, where players team up.'],
+        ['Which device is commonly used to control a game character?', ['Printer', 'Router', 'Speaker', 'Controller'], 3, 'A game controller sends a player’s button and joystick inputs to a game.'],
+        ['In chess, what is the goal of a checkmate?', ['Trap the opponent’s king', 'Capture every pawn', 'Reach the other side', 'Protect the queen only'], 0, 'Checkmate means the king is under attack and cannot escape.'],
+        ['What does “multiplayer” mean?', ['A game with no rules', 'A game for more than one player', 'A game with no levels', 'A game played offline only'], 1, 'Multiplayer games allow multiple people to play together or against one another.'],
+        ['In a racing game, what does a lap measure?', ['A car’s color', 'The race’s starting line', 'One trip around the course', 'The driver’s score'], 2, 'A lap is one complete circuit of a race course.'],
+        ['What is a “save point” used for in many games?', ['Changing the music', 'Adding more players', 'Making a level harder', 'Keeping your progress'], 3, 'A save point lets a player store progress and return later.'],
+        ['Which game uses falling blocks that players fit together into rows?', ['Tetris', 'Minecraft', 'Chess', 'Pac-Man'], 0, 'In Tetris, players arrange falling shapes to complete horizontal rows.']
+      ],
+      Nature: [
+        ['What is a young frog called?', ['Cub', 'Tadpole', 'Kitten', 'Chick'], 1, 'A frog begins life as a tadpole before changing as it grows.'],
+        ['Which tree produces acorns?', ['Pine', 'Maple', 'Oak', 'Birch'], 2, 'Acorns are the nuts produced by oak trees.'],
+        ['What do we call animals that are active mostly at night?', ['Diurnal', 'Migrating', 'Domestic', 'Nocturnal'], 3, 'Nocturnal animals are mainly active during the night.'],
+        ['Which part of a flower often attracts pollinators with bright colors?', ['Petals', 'Roots', 'Stem', 'Bark'], 0, 'Bright petals can help attract insects and other pollinators.'],
+        ['What is the name for a group of wolves?', ['Flock', 'Pack', 'School', 'Colony'], 1, 'Wolves often live and travel in family groups called packs.'],
+        ['Which animal is known for changing its color to blend in?', ['Otter', 'Penguin', 'Chameleon', 'Moose'], 2, 'Some chameleons can change color and use it for communication and camouflage.'],
+        ['What do we call the seasonal movement of animals from one region to another?', ['Hibernation', 'Pollination', 'Camouflage', 'Migration'], 3, 'Migration is the movement of animals between regions, often with the seasons.'],
+        ['Which kind of animal has feathers?', ['Bird', 'Reptile', 'Amphibian', 'Mammal'], 0, 'Feathers are a defining feature of birds.'],
+        ['What do caterpillars turn into?', ['Beetles', 'Butterflies or moths', 'Spiders', 'Snails'], 1, 'Many caterpillars undergo metamorphosis and become butterflies or moths.'],
+        ['Which natural material do bees use to build honeycomb?', ['Silk', 'Clay', 'Wax', 'Cotton'], 2, 'Worker bees make beeswax and shape it into honeycomb cells.']
+      ],
+      Technology: [
+        ['What does a keyboard help you do on a computer?', ['Make the screen brighter', 'Print a page', 'Move the computer', 'Type letters and numbers'], 3, 'A keyboard is an input device for entering text and commands.'],
+        ['What does “www” stand for in a website address?', ['World Wide Web', 'Web Window Wire', 'Wide World Wireless', 'World Web Work'], 0, 'WWW is short for World Wide Web.'],
+        ['Which device is used to move a pointer on many computers?', ['Microphone', 'Mouse', 'Monitor', 'Modem'], 1, 'A computer mouse moves the pointer and lets users select items.'],
+        ['What is a password mainly used for?', ['Making a screen colorful', 'Speeding up a computer', 'Protecting access to an account', 'Saving battery power'], 2, 'A password helps keep an account or device private.'],
+        ['Which part of a computer displays pictures and text?', ['Keyboard', 'Mouse', 'Printer', 'Monitor'], 3, 'A monitor displays the computer’s visual output.'],
+        ['What does GPS help a device find?', ['Its location', 'Its battery size', 'Its screen color', 'Its owner’s password'], 0, 'GPS uses satellite signals to help determine a device’s location.'],
+        ['What is an email attachment?', ['A type of password', 'A file sent along with a message', 'A computer screen', 'A website address'], 1, 'An attachment is a file included with an email message.'],
+        ['What does “reboot” a computer mean?', ['Delete all files', 'Unplug the keyboard', 'Restart it', 'Turn up the volume'], 2, 'Rebooting means restarting a computer.'],
+        ['Which technology lets devices communicate over short distances without cables?', ['Satellite TV', 'Ethernet only', 'GPS', 'Bluetooth'], 3, 'Bluetooth connects nearby devices wirelessly over short distances.'],
+        ['What is a spreadsheet mainly used to organize?', ['Information in rows and columns', 'Music notes', 'Video games', 'Computer cables'], 0, 'Spreadsheets arrange information in rows and columns and can calculate with it.']
+      ],
+      'Arts & Music': [
+        ['How many colors are usually named in a rainbow?', ['Five', 'Seven', 'Eight', 'Ten'], 1, 'A common list names red, orange, yellow, green, blue, indigo, and violet.'],
+        ['Which instrument is played by blowing across a mouthpiece and pressing keys?', ['Violin', 'Drum', 'Flute', 'Harp'], 2, 'A flute is a woodwind instrument played by blowing across its mouthpiece.'],
+        ['What do we call the words of a song?', ['Beat', 'Tune', 'Chord', 'Lyrics'], 3, 'Lyrics are the words sung in a song.'],
+        ['Which art material is commonly used for drawing and can be erased?', ['Pencil', 'Oil paint', 'Clay', 'Ink only'], 0, 'Pencil marks can often be erased from paper.'],
+        ['What is a group of musicians who play together called?', ['Gallery', 'Ensemble', 'Canvas', 'Audience'], 1, 'An ensemble is a group of performers who make music together.'],
+        ['Which instrument is part of the percussion family?', ['Clarinet', 'Cello', 'Drum', 'Flute'], 2, 'Drums make sound when struck and are percussion instruments.'],
+        ['What is the name of a person who writes music?', ['Conductor', 'Dancer', 'Sculptor', 'Composer'], 3, 'A composer creates or writes music.'],
+        ['What do we call a picture made by arranging small pieces of material?', ['Mosaic', 'Portrait', 'Sketch', 'Landscape'], 0, 'A mosaic is an image formed from small pieces such as tile or glass.'],
+        ['Which instrument usually has six strings and is often strummed?', ['Tuba', 'Guitar', 'Oboe', 'Viola'], 1, 'Many common guitars have six strings and can be strummed or plucked.'],
+        ['What is the name for a person who leads an orchestra?', ['Soloist', 'Lyricist', 'Conductor', 'Actor'], 2, 'A conductor leads musicians and helps coordinate the performance.']
+      ]
+    };
+    CATEGORIES.forEach(category => category.questions.push(...EXTRA_QUESTIONS[category.name]));
+
+    const MORE_QUESTIONS = {
+      Science: [
+        ['Which vitamin can your skin make with help from sunlight?', ['Vitamin A', 'Vitamin C', 'Vitamin D', 'Vitamin K'], 2],
+        ['What is the process called when a caterpillar changes into a butterfly?', ['Evaporation', 'Metamorphosis', 'Germination', 'Digestion'], 1],
+        ['Which blood cells help carry oxygen?', ['Red blood cells', 'White blood cells', 'Platelets', 'Nerve cells'], 0],
+        ['What is the name of Earth’s natural satellite?', ['Mars', 'The Moon', 'Venus', 'The Sun'], 1],
+        ['Which type of rock forms when melted rock cools?', ['Sedimentary', 'Metamorphic', 'Igneous', 'Fossil'], 2],
+        ['What do we call animals with backbones?', ['Invertebrates', 'Mollusks', 'Arthropods', 'Vertebrates'], 3],
+        ['Which part of the eye controls how much light enters?', ['Iris', 'Retina', 'Lens', 'Optic nerve'], 0],
+        ['What is the freezing point of water in Celsius?', ['100°', '0°', '32°', '-100°'], 1],
+        ['Which planet is known as the Red Planet?', ['Jupiter', 'Venus', 'Mars', 'Neptune'], 2],
+        ['What do we call the path a planet follows around a star?', ['Axis', 'Orbit', 'Equator', 'Crater'], 1],
+        ['Which organ helps humans breathe by taking in oxygen?', ['Lungs', 'Liver', 'Stomach', 'Bladder'], 0],
+        ['What is the name for water falling from clouds as rain or snow?', ['Runoff', 'Condensation', 'Precipitation', 'Collection'], 2],
+        ['Which material is attracted to a magnet?', ['Plastic', 'Wood', 'Glass', 'Iron'], 3],
+        ['What is the smallest planet in our solar system?', ['Mercury', 'Earth', 'Mars', 'Venus'], 0],
+        ['Which force slows objects when surfaces rub together?', ['Gravity', 'Friction', 'Buoyancy', 'Inertia'], 1],
+        ['What do we call the young of a butterfly before it forms a chrysalis?', ['Nymph', 'Larva', 'Pupa', 'Fry'], 1],
+        ['Which simple machine is a seesaw an example of?', ['Pulley', 'Wedge', 'Lever', 'Screw'], 2],
+        ['What is the name for the energy stored in food?', ['Chemical energy', 'Sound energy', 'Light energy', 'Motion energy'], 0],
+        ['Which layer of Earth do we live on?', ['Outer core', 'Crust', 'Mantle', 'Inner core'], 1],
+        ['What do plants release into the air during photosynthesis?', ['Nitrogen', 'Hydrogen', 'Oxygen', 'Helium'], 2]
+      ],
+      Geography: [
+        ['What is the capital of Spain?', ['Lisbon', 'Madrid', 'Seville', 'Barcelona'], 1],
+        ['Which U.S. state is known as the “Sunshine State”?', ['Florida', 'Texas', 'Arizona', 'California'], 0],
+        ['Which river runs through London?', ['Seine', 'Tiber', 'Thames', 'Danube'], 2],
+        ['What is the capital of Brazil?', ['Rio de Janeiro', 'Salvador', 'São Paulo', 'Brasília'], 3],
+        ['Which country is directly south of the United States?', ['Mexico', 'Canada', 'Cuba', 'Guatemala'], 0],
+        ['What is the capital of South Korea?', ['Busan', 'Seoul', 'Incheon', 'Daegu'], 1],
+        ['Which sea is between Europe and Africa?', ['Caribbean Sea', 'Arabian Sea', 'Mediterranean Sea', 'Bering Sea'], 2],
+        ['Which continent is the least populated?', ['Europe', 'Australia', 'South America', 'Antarctica'], 3],
+        ['What is the capital of Germany?', ['Berlin', 'Munich', 'Hamburg', 'Frankfurt'], 0],
+        ['Which country is famous for the ancient city of Petra?', ['Jordan', 'Turkey', 'India', 'Peru'], 0],
+        ['What is the capital of Argentina?', ['Lima', 'Buenos Aires', 'Santiago', 'Quito'], 1],
+        ['Which mountain is the tallest above sea level?', ['K2', 'Denali', 'Mount Everest', 'Kilimanjaro'], 2],
+        ['Which country shares the island of Hispaniola with Haiti?', ['Jamaica', 'Cuba', 'Puerto Rico', 'Dominican Republic'], 3],
+        ['What is the capital of New Zealand?', ['Wellington', 'Auckland', 'Christchurch', 'Hamilton'], 0],
+        ['Which U.S. state is farthest north?', ['Washington', 'Alaska', 'Maine', 'Montana'], 1],
+        ['What is the capital of Greece?', ['Athens', 'Thessaloniki', 'Patras', 'Heraklion'], 0],
+        ['Which ocean borders the west coast of the United States?', ['Atlantic', 'Indian', 'Pacific', 'Arctic'], 2],
+        ['Which country is shaped like a boot?', ['France', 'Greece', 'Portugal', 'Italy'], 3],
+        ['What is the capital of Kenya?', ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru'], 0],
+        ['Which continent includes the countries of Norway and Sweden?', ['Asia', 'Europe', 'Africa', 'North America'], 1]
+      ],
+      Math: [
+        ['What is 125 + 75?', ['175', '190', '200', '210'], 2],
+        ['What is 8 × 8?', ['64', '56', '72', '48'], 0],
+        ['What is 3/4 of 20?', ['10', '12', '15', '16'], 2],
+        ['How many sides does an octagon have?', ['Six', 'Seven', 'Nine', 'Eight'], 3],
+        ['What is 1,000 minus 375?', ['625', '675', '725', '575'], 0],
+        ['Which fraction is equal to 1/2?', ['2/5', '5/10', '3/4', '4/10'], 1],
+        ['What is 11 × 12?', ['121', '122', '132', '144'], 2],
+        ['How many minutes are in 2.5 hours?', ['120', '130', '140', '150'], 3],
+        ['What is the perimeter of a rectangle 4 cm by 9 cm?', ['26 cm', '36 cm', '13 cm', '18 cm'], 0],
+        ['What is 20% of 50?', ['5', '10', '15', '20'], 1],
+        ['What is 7²?', ['14', '42', '49', '56'], 2],
+        ['How many millimeters are in one centimeter?', ['100', '1,000', '5', '10'], 3],
+        ['What is the next number: 5, 10, 15, 20, ___?', ['25', '22', '30', '24'], 0],
+        ['What is 48 divided by 6?', ['6', '8', '9', '12'], 1],
+        ['How many degrees are in a straight angle?', ['90', '270', '180', '360'], 2],
+        ['What is 0.4 written as a fraction in simplest form?', ['4/100', '1/4', '2/3', '2/5'], 3],
+        ['A dozen eggs costs $3. What is the cost per egg?', ['$0.25', '$0.30', '$0.50', '$1.00'], 0],
+        ['What is the greatest common factor of 12 and 18?', ['3', '6', '9', '12'], 1],
+        ['What is 2/3 + 1/3?', ['1/3', '2/3', '1', '4/3'], 2],
+        ['How many faces does a cube have?', ['4', '5', '8', '6'], 3]
+      ],
+      English: [
+        ['Which word is a pronoun?', ['They', 'Table', 'Green', 'Jump'], 0],
+        ['What is the past tense of “bring”?', ['Bringed', 'Brought', 'Brang', 'Bringing'], 1],
+        ['Which word is an adjective in “The tiny mouse ran”?', ['The', 'mouse', 'tiny', 'ran'], 2],
+        ['What is a biography?', ['A made-up story', 'A poem', 'A play script', 'A story of someone’s life'], 3],
+        ['Which word is spelled correctly?', ['Necessary', 'Neccessary', 'Necesary', 'Necessery'], 0],
+        ['What is the plural of “leaf”?', ['Leafs', 'Leaves', 'Leafes', 'Leavs'], 1],
+        ['What does the prefix “re-” usually mean?', ['Before', 'Not', 'Again', 'Under'], 2],
+        ['Which is a complete sentence?', ['Because it was raining.', 'The tall tree.', 'Running down the street.', 'We packed our lunch.'], 3],
+        ['What is the opposite of “expand”?', ['Shrink', 'Grow', 'Stretch', 'Increase'], 0],
+        ['Which word is a conjunction?', ['Softly', 'And', 'Blue', 'House'], 1],
+        ['What is the past tense of “go”?', ['Goed', 'Gone', 'Went', 'Going'], 2],
+        ['Which punctuation mark can show strong excitement?', ['Comma', 'Period', 'Semicolon', 'Exclamation point'], 3],
+        ['What does “predict” mean?', ['Say what may happen', 'Describe the past', 'Ask a question', 'Copy a text'], 0],
+        ['Which word is a homophone of “sea”?', ['Say', 'See', 'Sew', 'Sigh'], 1],
+        ['What is the main idea of a paragraph?', ['Its longest sentence', 'The last word', 'Its most important point', 'The title only'], 2],
+        ['Which word is a preposition?', ['Laugh', 'Bright', 'Quickly', 'Under'], 3],
+        ['What is the comparative form of “tall”?', ['Taller', 'Tallest', 'More tall', 'Tallness'], 0],
+        ['What is a synonym for “rapid”?', ['Quiet', 'Fast', 'Late', 'Calm'], 1],
+        ['Which is a proper noun?', ['city', 'river', 'Chicago', 'school'], 2],
+        ['What does an encyclopedia mostly contain?', ['Recipes', 'Songs', 'Personal letters', 'Information about many topics'], 3]
+      ],
+      History: [
+        ['Which U.S. president is associated with the Gettysburg Address?', ['Abraham Lincoln', 'Theodore Roosevelt', 'John Adams', 'Harry Truman'], 0],
+        ['What was the name of the ancient Greek city known for its strong army?', ['Athens', 'Sparta', 'Corinth', 'Delphi'], 1],
+        ['Which invention made it easier to print many books?', ['Steam engine', 'Telephone', 'Printing press', 'Compass'], 2],
+        ['Who was known as the “Maid of Orléans” in French history?', ['Cleopatra', 'Queen Victoria', 'Marie Curie', 'Joan of Arc'], 3],
+        ['Which ancient civilization built roads across the Andes?', ['Inca', 'Roman', 'Greek', 'Maya'], 0],
+        ['What was the name of the first successful English colony in America?', ['Plymouth', 'Jamestown', 'Roanoke', 'New Amsterdam'], 1],
+        ['Which wall divided a European city during the Cold War?', ['Great Wall', 'Hadrian’s Wall', 'Berlin Wall', 'Western Wall'], 2],
+        ['Who was the first woman to fly solo across the Atlantic Ocean?', ['Bessie Coleman', 'Sally Ride', 'Amelia Earhart', 'Harriet Quimby'], 2],
+        ['Which civilization created the calendar known for its use of zero in Central America?', ['Maya', 'Egyptian', 'Roman', 'Persian'], 0],
+        ['What was the name of the movement to end slavery in the United States?', ['Suffrage', 'Abolition', 'Reconstruction', 'Expansion'], 1],
+        ['Which explorer led the first expedition to sail around the world?', ['James Cook', 'Christopher Columbus', 'Ferdinand Magellan', 'Marco Polo'], 2],
+        ['What ancient structure in England is made of a circle of large stones?', ['Parthenon', 'Colosseum', 'Acropolis', 'Stonehenge'], 3],
+        ['Which U.S. holiday marks the end of slavery in the United States?', ['Juneteenth', 'Flag Day', 'Presidents Day', 'Columbus Day'], 0],
+        ['Who was the Egyptian queen who met Julius Caesar and Mark Antony?', ['Nefertiti', 'Cleopatra', 'Hatshepsut', 'Isis'], 1],
+        ['The Magna Carta was first agreed to in which country?', ['France', 'Spain', 'England', 'Italy'], 2],
+        ['Which city was the capital of the Byzantine Empire?', ['Athens', 'Rome', 'Alexandria', 'Constantinople'], 3],
+        ['What was the name of the first artificial satellite launched into space?', ['Sputnik 1', 'Explorer 1', 'Apollo 11', 'Vostok 1'], 0],
+        ['Which U.S. amendment gave women the right to vote?', ['13th', '19th', '21st', '26th'], 1],
+        ['Who was the first emperor of Rome?', ['Julius Caesar', 'Nero', 'Augustus', 'Trajan'], 2],
+        ['Which ancient civilization developed democracy in Athens?', ['Persians', 'Phoenicians', 'Romans', 'Greeks'], 3]
+      ],
+      Sports: [
+        ['How many periods are played in a standard ice hockey game?', ['Three', 'Two', 'Four', 'Five'], 0],
+        ['In volleyball, how many hits can a team make before sending the ball over?', ['Two', 'Three', 'Four', 'Five'], 1],
+        ['Which sport uses a bat, wickets, and a ball?', ['Baseball', 'Hockey', 'Cricket', 'Lacrosse'], 2],
+        ['How many events are in a decathlon?', ['Eight', 'Nine', 'Eleven', 'Ten'], 3],
+        ['Which country hosted the first modern Olympic Games in 1896?', ['Greece', 'France', 'United States', 'Japan'], 0],
+        ['In which sport do players try to score a goal with a puck?', ['Field hockey', 'Ice hockey', 'Water polo', 'Lacrosse'], 1],
+        ['What color flag signals the winner at the end of a car race?', ['Red', 'Yellow', 'Checkered', 'Green'], 2],
+        ['How many players from one team are on a volleyball court?', ['Five', 'Seven', 'Eight', 'Six'], 3],
+        ['Which sport includes the events vault and balance beam?', ['Gymnastics', 'Fencing', 'Rowing', 'Cycling'], 0],
+        ['What is the name for a score of one under par on a golf hole?', ['Eagle', 'Birdie', 'Bogey', 'Albatross'], 1],
+        ['How many points is a field goal worth in American football?', ['One', 'Two', 'Three', 'Six'], 2],
+        ['Which sport is played in the Tour de France?', ['Running', 'Swimming', 'Sailing', 'Cycling'], 3],
+        ['In soccer, what is it called when a player scores three goals in a game?', ['Hat trick', 'Triple play', 'Grand slam', 'Three-pointer'], 0],
+        ['Which sport uses a net, a racket, and a shuttlecock?', ['Squash', 'Badminton', 'Tennis', 'Racquetball'], 1],
+        ['How many players are on a baseball team’s defense on the field?', ['Seven', 'Eight', 'Nine', 'Ten'], 2],
+        ['Which swimming stroke is named after an insect?', ['Backstroke', 'Freestyle', 'Breaststroke', 'Butterfly'], 3],
+        ['What is the official distance of a marathon, rounded to the nearest kilometer?', ['42 km', '40 km', '45 km', '50 km'], 0],
+        ['In basketball, what is it called when a player scores three points in one shot?', ['Free throw', 'Three-pointer', 'Layup', 'Dunk'], 1],
+        ['Which sport is played at the Super Bowl?', ['Baseball', 'Basketball', 'American football', 'Soccer'], 2],
+        ['How many rounds are in a standard boxing match for a world title?', ['Ten', 'Eleven', 'Fifteen', 'Twelve'], 3]
+      ],
+      Gaming: [
+        ['In Mario games, what item often gives Mario an extra life?', ['1-Up mushroom', 'Fire flower', 'Star', 'Coin'], 0],
+        ['In Minecraft, what tool is best suited for mining stone?', ['Shovel', 'Pickaxe', 'Hoe', 'Axe'], 1],
+        ['Which game features a character named Link?', ['Final Fantasy', 'Minecraft', 'The Legend of Zelda', 'Sonic'], 2],
+        ['What is a “boss” in a video game?', ['The game’s creator', 'A helpful item', 'A starting level', 'A powerful enemy'], 3],
+        ['In Pac-Man, what does Pac-Man eat to clear the maze?', ['Dots', 'Keys', 'Rings', 'Stars'], 0],
+        ['In Pokémon, what device is used to catch and store Pokémon?', ['Pokédex', 'Poké Ball', 'Potion', 'Badge'], 1],
+        ['What is the name of the main character in the Halo series?', ['Cortana', 'Arbiter', 'Master Chief', 'Sonic'], 2],
+        ['What does “AFK” mean in online games?', ['Always fast keying', 'All friends known', 'A full keyboard', 'Away from keyboard'], 3],
+        ['Which game franchise features a battle royale on an island called Erangel?', ['PUBG', 'Portal', 'Animal Crossing', 'Tetris'], 0],
+        ['In a game, what is a “quest” usually?', ['A game controller', 'A task or mission', 'A score display', 'A save file'], 1],
+        ['What is the name of the block-building game created by Mojang?', ['Roblox', 'Fortnite', 'Minecraft', 'Terraria'], 2],
+        ['In chess, which piece is usually the most powerful?', ['Bishop', 'Rook', 'Knight', 'Queen'], 3],
+        ['Which game series features the character Kirby?', ['Kirby', 'Metroid', 'Street Fighter', 'Sonic'], 0],
+        ['What does “LAN” mean in a local multiplayer game setup?', ['Large area network', 'Local area network', 'Live action night', 'Linked arcade number'], 1],
+        ['In many games, what does a health bar show?', ['Player’s speed', 'Level progress', 'Remaining health', 'Number of coins'], 2],
+        ['Which game involves building structures and defending against waves of monsters?', ['Chess', 'Pong', 'Solitaire', 'Tower defense'], 3],
+        ['In Among Us, what is the role of an Impostor?', ['Secretly sabotage and eliminate crewmates', 'Complete every task first', 'Repair the spaceship alone', 'Vote for every player'], 0],
+        ['What is the name of the yellow character in Pac-Man?', ['Pinky', 'Pac-Man', 'Blinky', 'Clyde'], 1],
+        ['Which console family is made by Nintendo?', ['PlayStation', 'Xbox', 'Switch', 'Steam Deck'], 2],
+        ['What does “level up” usually mean in a role-playing game?', ['Lose progress', 'Change the game’s title', 'Start a new game', 'Become stronger or gain abilities'], 3]
+      ],
+      Nature: [
+        ['Which animal is the tallest living land animal?', ['Giraffe', 'Elephant', 'Ostrich', 'Camel'], 0],
+        ['What do you call a baby sheep?', ['Calf', 'Lamb', 'Foal', 'Kid'], 1],
+        ['Which bird is known for mimicking human speech?', ['Eagle', 'Penguin', 'Parrot', 'Owl'], 2],
+        ['What is the largest type of bear?', ['Black bear', 'Panda', 'Sloth bear', 'Polar bear'], 3],
+        ['Which animal has black and white stripes?', ['Zebra', 'Giraffe', 'Cheetah', 'Rhino'], 0],
+        ['What is a group of fish swimming together called?', ['Herd', 'School', 'Pack', 'Flock'], 1],
+        ['Which insect makes a buzzing sound and can sting?', ['Butterfly', 'Ladybug', 'Bee', 'Ant'], 2],
+        ['What do we call the home of a beaver?', ['Den', 'Nest', 'Burrow', 'Lodge'], 3],
+        ['Which sea creature has eight arms?', ['Octopus', 'Dolphin', 'Jellyfish', 'Seahorse'], 0],
+        ['What is the largest species of penguin?', ['Adélie', 'Emperor', 'Chinstrap', 'Little blue'], 1],
+        ['Which animal is famous for carrying its home on its back?', ['Frog', 'Rabbit', 'Snail', 'Fox'], 2],
+        ['What do you call a baby horse?', ['Calf', 'Cub', 'Lamb', 'Foal'], 3],
+        ['Which animal is known for building dams in rivers?', ['Beaver', 'Otter', 'Badger', 'Muskrat'], 0],
+        ['What is a group of lions called?', ['Pack', 'Pride', 'Herd', 'Colony'], 1],
+        ['Which animal can sleep while standing up?', ['Dolphin', 'Rabbit', 'Horse', 'Fox'], 2],
+        ['What do we call animals that eat both plants and animals?', ['Herbivores', 'Carnivores', 'Insectivores', 'Omnivores'], 3],
+        ['Which reptile has a hard shell and can pull its head inside?', ['Turtle', 'Snake', 'Lizard', 'Crocodile'], 0],
+        ['Which animal is the largest living land mammal?', ['Rhinoceros', 'African elephant', 'Hippopotamus', 'Giraffe'], 1],
+        ['What is a baby cat called?', ['Puppy', 'Cub', 'Kitten', 'Chick'], 2],
+        ['Which animal is known for changing into a butterfly?', ['Spider', 'Snail', 'Lizard', 'Caterpillar'], 3]
+      ],
+      Technology: [
+        ['What does “app” usually mean on a phone?', ['Application', 'Apple product', 'Audio player', 'Access point'], 0],
+        ['What does a printer produce from a computer file?', ['Sound', 'A paper copy', 'A website', 'A password'], 1],
+        ['Which symbol is commonly used in an email address?', ['#', '&', '@', '%'], 2],
+        ['What is a computer’s “desktop” in a graphical interface?', ['The physical table', 'A keyboard setting', 'The internet browser', 'The main screen area'], 3],
+        ['What does a webcam capture?', ['Video', 'Printed pages', 'Sound only', 'Wi-Fi signals'], 0],
+        ['What does “upload” usually mean?', ['Remove data', 'Send data to another service', 'Turn off a device', 'Copy data to paper'], 1],
+        ['Which storage device is small and plugs into a USB port?', ['Monitor', 'Router', 'Flash drive', 'Printer'], 2],
+        ['What does a search engine help you do?', ['Write code automatically', 'Charge a phone', 'Play a DVD', 'Find information online'], 3],
+        ['What is a computer program?', ['Instructions a computer follows', 'A computer screen', 'An internet cable', 'A type of battery'], 0],
+        ['Which device converts digital documents into paper copies?', ['Scanner', 'Printer', 'Mouse', 'Router'], 1],
+        ['What is a QR code often used for?', ['Measuring temperature', 'Recording sound', 'Quickly opening linked information', 'Charging a device'], 2],
+        ['What is “cloud storage” used for?', ['Cooling computers', 'Making rain forecasts', 'Improving screen brightness', 'Saving files online'], 3],
+        ['Which part of a computer is often called its “brain”?', ['CPU', 'Mouse', 'Monitor', 'Speaker'], 0],
+        ['What does a touchscreen let you do?', ['Print without ink', 'Use a screen by touching it', 'Connect without power', 'Type with voice only'], 1],
+        ['What does “URL” identify?', ['A computer’s battery', 'A keyboard layout', 'A web address', 'A type of screen'], 2],
+        ['Which device can scan a paper page into a computer?', ['Speaker', 'Webcam', 'Keyboard', 'Scanner'], 3],
+        ['What does two-factor authentication add to account security?', ['A second proof of identity', 'A second username', 'A faster connection', 'A second browser'], 0],
+        ['What is an operating system?', ['A website', 'Software that manages a device', 'A computer cable', 'A search result'], 1],
+        ['What is the purpose of a computer’s recycle bin or trash?', ['Store passwords', 'Browse websites', 'Hold deleted files temporarily', 'Make copies of photos'], 2],
+        ['Which technology is used to tap a card to pay wirelessly at close range?', ['GPS', 'HDMI', 'USB', 'NFC'], 3]
+      ],
+      'Arts & Music': [
+        ['Which instrument is played with a bow and rests under the chin?', ['Violin', 'Trumpet', 'Flute', 'Drum'], 0],
+        ['What is the name for a person who performs a role in a play?', ['Director', 'Actor', 'Composer', 'Painter'], 1],
+        ['Which instrument is usually played by pressing pedals and many keys?', ['Harp', 'Organ', 'Violin', 'Trombone'], 1],
+        ['What is the name of the place where an audience watches a play?', ['Studio', 'Gallery', 'Theater', 'Workshop'], 2],
+        ['Which musical family includes trumpet and trombone?', ['Strings', 'Percussion', 'Woodwinds', 'Brass'], 3],
+        ['What do we call a painting of a person?', ['Portrait', 'Landscape', 'Still life', 'Mosaic'], 0],
+        ['Which instrument is often called a “strummed” string instrument?', ['Flute', 'Guitar', 'Timpani', 'Clarinet'], 1],
+        ['What is the name of the sign that raises a note by a half step?', ['Flat', 'Natural', 'Sharp', 'Rest'], 2],
+        ['What is a person who writes the words for songs called?', ['Conductor', 'Painter', 'Dramatist', 'Lyricist'], 3],
+        ['Which art form uses movement to tell a story or express ideas?', ['Dance', 'Sculpture', 'Photography', 'Printmaking'], 0],
+        ['What is the lowest common adult male singing voice?', ['Tenor', 'Bass', 'Soprano', 'Alto'], 1],
+        ['Which instrument has a mouthpiece, valves, and a bell?', ['Flute', 'Viola', 'Trumpet', 'Drum'], 2],
+        ['What do we call a song performed by one person alone?', ['Duet', 'Chorus', 'Ensemble', 'Solo'], 3],
+        ['Which color is made by mixing red and blue paint?', ['Purple', 'Green', 'Orange', 'Yellow'], 0],
+        ['What is the name for a play that is funny?', ['Tragedy', 'Comedy', 'Opera', 'Ballet'], 1],
+        ['Which tool is commonly used to shape clay?', ['Palette', 'Easel', 'Potter’s wheel', 'Metronome'], 2],
+        ['What does a metronome help musicians keep steady?', ['Volume', 'Pitch', 'Harmony', 'Tempo'], 3],
+        ['What do we call a picture of objects arranged on a table?', ['Still life', 'Portrait', 'Landscape', 'Cartoon'], 0],
+        ['Which string instrument is larger than a violin and held between the knees?', ['Mandolin', 'Cello', 'Ukulele', 'Banjo'], 1],
+        ['What is the name for a repeated section of a song with the same words and melody?', ['Verse', 'Bridge', 'Chorus', 'Intro'], 2]
+      ]
+    };
+    CATEGORIES.forEach(category => category.questions.push(...MORE_QUESTIONS[category.name].map(([question, answers, correct]) => [question, answers, correct, 'The correct answer is ' + answers[correct] + '.'])));
+
     const TOTAL = 20;
     const SECONDS = 15;
-    const HISTORY_KEY = 'quickfire.recent.v1';
-    const SCORES_KEY = 'quickfire.scores.v1';
+    const HISTORY_KEY = 'quickfire.recent.v2';
+    const LEADERBOARD_API = 'https://quickfire-leaderboard.alex-siyuan-hu.workers.dev/api/scores';
     let gameQuestions = [];
+    let gameCategory = 'Mixed categories';
     let questionIndex = 0;
     let score = 0;
     let correctCount = 0;
@@ -390,18 +753,21 @@
       const saved = readJSON(HISTORY_KEY, []);
       return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
     }
-    function chooseQuestions() {
+    function chooseQuestions(categoryName = '') {
       const recent = loadRecent();
-      let available = allQuestions.filter(q => !recent.includes(q.id));
+      const pool = categoryName ? allQuestions.filter(q => q.category === categoryName) : allQuestions;
+      let available = pool.filter(q => !recent.includes(q.id));
       // Keep a full round available even after an unusually long run of games.
-      if (available.length < TOTAL) available = [...allQuestions];
+      if (available.length < TOTAL) available = [...pool];
       const picked = [];
-      // Draw two from every category for a varied, balanced round.
-      for (const category of CATEGORIES) {
-        const group = shuffle(available.filter(q => q.category === category.name));
-        picked.push(...group.slice(0, 2));
+      if (!categoryName) {
+        // Draw two from every category for a varied, balanced round.
+        for (const category of CATEGORIES) {
+          const group = shuffle(available.filter(q => q.category === category.name));
+          picked.push(...group.slice(0, 2));
+        }
       }
-      if (picked.length < TOTAL) {
+      if (categoryName || picked.length < TOTAL) {
         const used = new Set(picked.map(q => q.id));
         picked.push(...shuffle(available.filter(q => !used.has(q.id))).slice(0, TOTAL - picked.length));
       }
@@ -410,10 +776,21 @@
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(newRecent)); } catch { /* The round can still be played when storage is unavailable. */ }
       return round;
     }
-    function renderLeaderboard() {
-      const scores = readJSON(SCORES_KEY, []);
+    async function renderLeaderboard() {
       const list = $('leaderList');
       list.replaceChildren();
+      let scores;
+      try {
+        const result = await fetch(LEADERBOARD_API);
+        if (!result.ok) throw new Error('Leaderboard unavailable');
+        scores = (await result.json()).scores;
+      } catch {
+        const empty = document.createElement('div');
+        empty.className = 'empty-board';
+        empty.innerHTML = '<span>🏁</span>Shared leaderboard is unavailable right now.';
+        list.append(empty);
+        return;
+      }
       if (!Array.isArray(scores) || scores.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-board';
@@ -426,7 +803,7 @@
         const rank = document.createElement('div'); rank.className = 'rank' + (index === 0 ? ' top' : ''); rank.textContent = String(index + 1).padStart(2, '0');
         const nameWrap = document.createElement('div');
         const name = document.createElement('div'); name.className = 'leader-name'; name.textContent = entry.name || 'Player';
-        const date = document.createElement('div'); date.className = 'leader-date'; date.textContent = entry.date || 'Quickfire';
+        const date = document.createElement('div'); date.className = 'leader-date'; date.textContent = entry.category + ' · ' + new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(Number(entry.created_at)));
         nameWrap.append(name, date);
         const points = document.createElement('div'); points.className = 'leader-score'; points.textContent = Number(entry.score || 0).toLocaleString() + ' pts';
         row.append(rank, nameWrap, points); list.append(row);
@@ -434,10 +811,19 @@
     }
     function beginGame() {
       clearInterval(timerId);
-      gameQuestions = chooseQuestions(); questionIndex = 0; score = 0; correctCount = 0; streak = 0; locked = false; scoreSaved = false;
+      gameCategory = $('categorySelect').value || 'Mixed categories';
+      gameQuestions = chooseQuestions($('categorySelect').value); questionIndex = 0; score = 0; correctCount = 0; streak = 0; locked = false; scoreSaved = false;
       $('welcomeView').classList.add('hidden'); $('finishView').classList.add('hidden'); $('gameView').classList.remove('hidden'); $('statCard').classList.remove('hidden'); $('howCard').classList.add('hidden');
       $('scoreTop').textContent = '0'; $('correctStat').innerHTML = '0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span>'; $('streakStat').textContent = '0 🔥';
       showQuestion();
+    }
+    function returnToMenu() {
+      clearInterval(timerId);
+      $('gameView').classList.add('hidden');
+      $('finishView').classList.add('hidden');
+      $('statCard').classList.add('hidden');
+      $('welcomeView').classList.remove('hidden');
+      $('howCard').classList.remove('hidden');
     }
     function showQuestion() {
       clearInterval(timerId); locked = false;
@@ -484,9 +870,11 @@
         streak = 0; feedback.className = 'feedback timeout'; feedback.innerHTML = '<b>⏱ Time’s up.</b> ' + escapeHTML(q.explanation);
       } else if (chosen === q.correct) {
         correctCount++; streak++;
-        const earned = 100 + Math.ceil(timeLeft) * 5;
+        const speedBonus = Math.ceil(timeLeft);
+        const comboBonus = Math.min(25, Math.max(0, streak - 1) * 5);
+        const earned = 100 + speedBonus + comboBonus;
         score += earned;
-        feedback.className = 'feedback'; feedback.innerHTML = '<b>✓ +' + earned + ' points.</b> ' + escapeHTML(q.explanation);
+        feedback.className = 'feedback'; feedback.innerHTML = '<b>✓ +' + earned + ' points' + (comboBonus ? ' (+' + comboBonus + ' combo)' : '') + '.</b> ' + escapeHTML(q.explanation);
       } else {
         streak = 0; feedback.className = 'feedback wrong'; feedback.innerHTML = '<b>Not quite.</b> ' + escapeHTML(q.explanation);
       }
@@ -517,23 +905,34 @@
       $('playerName').value = ''; $('savedNote').textContent = ''; $('saveButton').disabled = false; $('saveButton').textContent = 'Save score'; scoreSaved = false;
       renderLeaderboard();
     }
-    function saveScore(event) {
+    async function saveScore(event) {
       event.preventDefault();
       if (scoreSaved) return;
       const name = $('playerName').value.trim() || 'Player';
-      const existing = readJSON(SCORES_KEY, []);
-      const scores = Array.isArray(existing) ? existing : [];
-      const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date());
-      scores.push({ name, score, correct: correctCount, date, savedAt: Date.now() });
-      scores.sort((a, b) => b.score - a.score || a.savedAt - b.savedAt);
-      try { localStorage.setItem(SCORES_KEY, JSON.stringify(scores.slice(0, 10))); } catch { $('savedNote').textContent = 'Could not save on this browser.'; return; }
-      scoreSaved = true; $('saveButton').disabled = true; $('saveButton').textContent = 'Saved ✓'; $('savedNote').textContent = 'Your score is on the board.'; renderLeaderboard();
+      $('saveButton').disabled = true;
+      $('savedNote').textContent = 'Saving to the shared leaderboard…';
+      try {
+        const result = await fetch(LEADERBOARD_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, score, correct: correctCount, category: gameCategory })
+        });
+        if (!result.ok) throw new Error('Could not save score');
+        scoreSaved = true;
+        $('saveButton').textContent = 'Saved ✓';
+        $('savedNote').textContent = 'Your score is on the shared board.';
+        renderLeaderboard();
+      } catch {
+        $('savedNote').textContent = 'Could not reach the shared leaderboard. Try again.';
+        $('saveButton').disabled = false;
+      }
     }
     function escapeHTML(value) {
       return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     }
     $('startButton').addEventListener('click', beginGame);
     $('againButton').addEventListener('click', beginGame);
+    $('menuButton').addEventListener('click', returnToMenu);
     $('nextButton').addEventListener('click', advance);
     $('scoreForm').addEventListener('submit', saveScore);
     document.addEventListener('keydown', event => {

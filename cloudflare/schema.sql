@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 18),
+  score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 2800),
+  correct INTEGER NOT NULL CHECK(correct BETWEEN 0 AND 20),
+  category TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS scores_rank_idx ON scores(score DESC, created_at ASC);
