@@ -41,6 +41,9 @@ export default {
     if (request.method === 'POST') {
       const length = Number(request.headers.get('content-length') || 0);
       if (length > 2048) return response(JSON.stringify({ error: 'Request is too large' }), 413, origin);
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const { success } = await env.SCORE_LIMITER.limit({ key: ip });
+      if (!success) return response(JSON.stringify({ error: 'Too many score submissions. Try again in a minute.' }), 429, origin);
       let input;
       try { input = await request.json(); } catch { return response(JSON.stringify({ error: 'Invalid JSON' }), 400, origin); }
       const name = typeof input.name === 'string' ? input.name.trim().slice(0, 18) : '';
@@ -52,9 +55,14 @@ export default {
         return response(JSON.stringify({ error: 'Invalid score entry' }), 400, origin);
       }
       try {
-        await env.DB.prepare(
-          'INSERT INTO scores (name, score, correct, category, created_at) VALUES (?, ?, ?, ?, ?)'
-        ).bind(name, score, correct, category, Date.now()).run();
+        await env.DB.batch([
+          env.DB.prepare(
+            'INSERT INTO scores (name, score, correct, category, created_at) VALUES (?, ?, ?, ?, ?)'
+          ).bind(name, score, correct, category, Date.now()),
+          env.DB.prepare(
+            'DELETE FROM scores WHERE id NOT IN (SELECT id FROM scores ORDER BY score DESC, created_at ASC LIMIT 100)'
+          )
+        ]);
         return response(JSON.stringify({ saved: true }), 201, origin);
       } catch {
         return response(JSON.stringify({ error: 'Could not save score' }), 503, origin);

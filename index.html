@@ -917,13 +917,14 @@
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ name, score, correct: correctCount, category: gameCategory })
         });
-        if (!result.ok) throw new Error('Could not save score');
+        if (result.status === 429) throw new Error('Too many score submissions from this network. Try again in a minute.');
+        if (!result.ok) throw new Error('Could not save score. Try again.');
         scoreSaved = true;
         $('saveButton').textContent = 'Saved ✓';
         $('savedNote').textContent = 'Your score is on the shared board.';
         renderLeaderboard();
-      } catch {
-        $('savedNote').textContent = 'Could not reach the shared leaderboard. Try again.';
+      } catch (error) {
+        $('savedNote').textContent = error.message || 'Could not reach the shared leaderboard. Try again.';
         $('saveButton').disabled = false;
       }
     }
