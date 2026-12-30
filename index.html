@@ -53,6 +53,15 @@
     .category-picker select { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid #ffffff35; border-radius: 11px; background: #ffffff12; color: white; font: inherit; cursor: pointer; }
     .category-picker select option { color: #182039; background: white; }
     .category-picker select:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
+    .play-setup { max-width: 520px; margin-top: 22px; padding: 14px; border: 1px solid #ffffff24; border-radius: 16px; background: #ffffff08; }
+    .play-setup-heading { margin-bottom: 11px; color: #d6d1ff; font-size: 9px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    .play-setup .category-picker { max-width: none; margin: 0 0 12px; }
+    .play-modes { display: grid; grid-template-columns: minmax(120px, .75fr) minmax(0, 1.4fr); gap: 9px; align-items: stretch; }
+    .solo-mode { min-width: 0; padding: 11px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff08; }
+    .mode-label { margin-bottom: 9px; color: #e5e2f4; font-size: 9px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .solo-mode .primary { width: 100%; min-height: 43px; padding: 0 10px; font-size: 11px; }
+    .solo-mode .under-button { display: block; margin: 8px 0 0; color: #aaa6c3; font-size: 9px; line-height: 1.4; }
+    .solo-mode .score-note { margin-top: 8px; font-size: 9px; line-height: 1.5; }
     .primary { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 49px; padding: 0 19px; border: 0; border-radius: 13px; background: var(--lime); color: #242b20; font-weight: 850; font-size: 13px; cursor: pointer; transition: transform .16s, box-shadow .16s, background .16s; }
     .primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #d7f36a33; background: #e2fa83; }
     .primary:focus-visible, .choice:focus-visible, input:focus-visible, .secondary:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
@@ -60,13 +69,13 @@
     .under-button { display: inline-block; margin-left: 13px; color: #aaa6c3; font-size: 10px; }
     .score-note { margin-top: 22px; color: #aaa6c3; font-size: 10px; }
     .score-note b { color: white; }
-    .room-entry { max-width: 400px; margin-top: 24px; padding-top: 17px; border-top: 1px solid #ffffff24; }
-    .room-entry-title { margin-bottom: 10px; color: #e5e2f4; font-size: 11px; font-weight: 800; }
-    .room-entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .room-entry { min-width: 0; margin: 0; padding: 11px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff08; }
+    .room-entry-title { margin-bottom: 9px; color: #e5e2f4; font-size: 9px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .room-entry-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
     .room-entry input { width: 100%; min-width: 0; height: 41px; padding: 0 11px; border: 1px solid #ffffff35; border-radius: 10px; outline: 0; background: #ffffff12; color: white; font-size: 11px; }
     .room-entry input::placeholder { color: #aaa6c3; }
     .room-entry input:focus-visible { outline: 3px solid #ae9aff; outline-offset: 2px; }
-    .room-entry .name-input { grid-column: 1 / -1; }
+    .room-entry .name-input { grid-column: auto; }
     .room-entry .primary { min-height: 41px; width: 100%; padding: 0 11px; font-size: 11px; }
     .room-entry .secondary { min-height: 41px; width: 100%; padding: 0 11px; border-color: #ffffff35; background: #ffffff12; color: white; }
     .room-error { min-height: 16px; margin: 8px 0 0; color: #ffb9c0; font-size: 10px; }
@@ -101,6 +110,7 @@
     .room-lobby h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.04em; }
     .room-lobby p { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .room-host { display: inline-flex; align-items: center; min-height: 26px; margin: -4px 0 12px; padding: 0 9px; border: 1px solid #e8e5f5; border-radius: 8px; color: var(--player-color, var(--purple)); background: var(--player-wash, #f1edff); font-size: 9px; font-weight: 850; letter-spacing: .04em; }
+    .room-category { margin: -4px 0 12px 6px; color: #777e91; font-size: 9px; font-weight: 750; }
     .room-lobby .primary { min-height: 41px; font-size: 11px; }
     .room-players { display: grid; gap: 6px; }
     .room-player { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eeeff4; border-left: 3px solid var(--player-color, var(--purple)); border-radius: 10px; background: white; }
@@ -192,9 +202,8 @@
       .finish-card { padding: 29px 18px 25px; }
       .save-row { flex-direction: column; }
       .room-bar { align-items: flex-start; flex-direction: column; }
-      .room-entry-grid { grid-template-columns: 1fr; }
-      .room-entry .name-input { grid-column: auto; }
     }
+    @media (max-width: 420px) { .play-modes { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -214,30 +223,38 @@
             <div class="category-list" aria-label="Question categories">
               <span class="category-chip">🔬 Science</span><span class="category-chip">🌎 Geography</span><span class="category-chip">➗ Math</span><span class="category-chip">📖 English</span><span class="category-chip">+ 6 more</span>
             </div>
-            <label class="category-picker" for="categorySelect">Category for solo or multiplayer
-              <select id="categorySelect">
-                <option value="">Mixed categories</option>
-                <option>Science</option><option>Geography</option><option>Math</option><option>English</option>
-                <option>History</option><option>Sports</option><option>Gaming</option><option>Nature</option>
-                <option>Technology</option><option>Arts &amp; Music</option>
-              </select>
-            </label>
-            <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
-            <span class="under-button">20 questions · 15 sec each</span>
-            <div class="score-note">Correct answers: <b>100 base + up to 15 speed + 25 combo points</b></div>
-            <div class="room-entry">
-              <div class="room-entry-title">Play live with friends</div>
-              <div class="room-entry-grid">
-                <input class="name-input" id="roomPlayerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your multiplayer name">
-                <button class="primary" id="createRoomButton">Create a room ↗</button>
-                <div style="display:flex;gap:7px;min-width:0">
-                  <input id="joinRoomCode" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Four-letter room code" style="text-align:center;text-transform:uppercase;letter-spacing:.12em">
-                  <button class="secondary" id="joinRoomButton">Join</button>
+            <section class="play-setup" aria-label="Choose how to play">
+              <div class="play-setup-heading">Choose how to play</div>
+              <label class="category-picker" for="categorySelect">Question category · used in either mode
+                <select id="categorySelect">
+                  <option value="">Mixed categories</option>
+                  <option>Science</option><option>Geography</option><option>Math</option><option>English</option>
+                  <option>History</option><option>Sports</option><option>Gaming</option><option>Nature</option>
+                  <option>Technology</option><option>Arts &amp; Music</option>
+                </select>
+              </label>
+              <div class="play-modes">
+                <div class="solo-mode">
+                  <div class="mode-label">Solo</div>
+                  <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
+                  <span class="under-button">20 questions · 15 sec each</span>
+                  <div class="score-note">Correct answers: <b>100 base + up to 15 speed + 25 combo points</b></div>
+                </div>
+                <div class="room-entry">
+                  <div class="room-entry-title">Play live with friends</div>
+                  <div class="room-entry-grid">
+                    <input class="name-input" id="roomPlayerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your multiplayer name">
+                    <button class="primary" id="createRoomButton">Create a room ↗</button>
+                    <div style="display:flex;gap:7px;min-width:0">
+                      <input id="joinRoomCode" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Four-letter room code" style="text-align:center;text-transform:uppercase;letter-spacing:.12em">
+                      <button class="secondary" id="joinRoomButton">Join</button>
+                    </div>
+                  </div>
+                  <div style="margin-top:8px;color:#aaa6c3;font-size:9px;line-height:1.4">Four-letter code · first correct answer earns 100 points plus up to 15 for speed.</div>
+                  <p class="room-error" id="roomError" aria-live="polite"></p>
                 </div>
               </div>
-              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">Uses the category selected above · four-letter codes · first correct earns 100 points plus up to 15 for speed.</div>
-              <p class="room-error" id="roomError" aria-live="polite"></p>
-            </div>
+            </section>
           </div>
         </section>
 
@@ -251,6 +268,7 @@
               <h2 id="roomLobbyTitle">Your room is ready</h2>
               <p id="roomLobbyCopy">Share the code with your friends, then start the round.</p>
               <div class="room-host" id="roomHostLabel"></div>
+              <div class="room-category" id="roomCategoryLabel"></div>
               <div class="room-players" id="lobbyPlayers"></div>
               <button class="primary hidden" id="startRoomButton" style="margin-top:12px">Start the round ↗</button>
             </div>
@@ -1163,6 +1181,7 @@
       } else {
         hostLabel.textContent = 'Waiting for a host';
       }
+      $('roomCategoryLabel').textContent = 'CATEGORY · ' + state.category;
       renderRoomPlayers($('lobbyPlayers'), state.players);
       renderRoomPlayers($('roomScoreboard'), state.players, { sort: true, scoreboard: state.status === 'playing', results: state.status === 'finished' });
       $('startRoomButton').classList.toggle('hidden', !(state.status === 'lobby' && state.you?.isHost));
