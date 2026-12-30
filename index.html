@@ -60,6 +60,16 @@
     .under-button { display: inline-block; margin-left: 13px; color: #aaa6c3; font-size: 10px; }
     .score-note { margin-top: 22px; color: #aaa6c3; font-size: 10px; }
     .score-note b { color: white; }
+    .room-entry { max-width: 400px; margin-top: 24px; padding-top: 17px; border-top: 1px solid #ffffff24; }
+    .room-entry-title { margin-bottom: 10px; color: #e5e2f4; font-size: 11px; font-weight: 800; }
+    .room-entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .room-entry input { width: 100%; min-width: 0; height: 41px; padding: 0 11px; border: 1px solid #ffffff35; border-radius: 10px; outline: 0; background: #ffffff12; color: white; font-size: 11px; }
+    .room-entry input::placeholder { color: #aaa6c3; }
+    .room-entry input:focus-visible { outline: 3px solid #ae9aff; outline-offset: 2px; }
+    .room-entry .name-input { grid-column: 1 / -1; }
+    .room-entry .primary { min-height: 41px; width: 100%; padding: 0 11px; font-size: 11px; }
+    .room-entry .secondary { min-height: 41px; width: 100%; padding: 0 11px; border-color: #ffffff35; background: #ffffff12; color: white; }
+    .room-error { min-height: 16px; margin: 8px 0 0; color: #ffb9c0; font-size: 10px; }
     .side { display: grid; gap: 20px; }
     .leaderboard { padding: 23px 22px 19px; }
     .card-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
@@ -81,6 +91,25 @@
     .how-item { display: flex; align-items: center; gap: 11px; margin: 11px 0; color: #686e80; font-size: 11px; }
     .how-num { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 8px; color: var(--purple); background: #f1edff; font-size: 10px; font-weight: 850; }
     .game-card { padding: 26px 29px 28px; }
+    .room-panel { margin: -5px 0 20px; padding: 14px; border: 1px solid #e8e5f5; border-radius: 14px; background: #faf9ff; }
+    .room-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .room-code-label { color: var(--muted); font-size: 10px; font-weight: 750; }
+    .room-code { display: inline-block; margin-left: 6px; color: var(--purple); font-size: 14px; font-weight: 900; letter-spacing: .12em; }
+    .room-bar-actions { display: flex; gap: 6px; }
+    .room-bar .secondary { min-height: 32px; padding: 0 9px; font-size: 10px; }
+    .room-lobby { padding-top: 13px; }
+    .room-lobby h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.04em; }
+    .room-lobby p { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .room-lobby .primary { min-height: 41px; font-size: 11px; }
+    .room-players { display: grid; gap: 6px; }
+    .room-player { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eeeff4; border-radius: 10px; background: white; }
+    .room-player-name { min-width: 0; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 780; text-overflow: ellipsis; white-space: nowrap; }
+    .room-player-meta { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .room-player-meta.ready { color: var(--green); }
+    .room-player-meta.offline { color: #a1a5b2; }
+    .room-results { width: min(100%, 360px); margin: 16px auto; display: grid; gap: 6px; text-align: left; }
+    .room-results .room-player.me { border-color: #bdb1ff; background: #faf9ff; }
+    .room-results .room-player-name::before { color: var(--purple); }
     .game-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
     .round-label { color: var(--muted); font-size: 11px; font-weight: 700; }
     .round-label b { color: var(--ink); }
@@ -159,6 +188,9 @@
       .timer-track { width: 54px; }
       .finish-card { padding: 29px 18px 25px; }
       .save-row { flex-direction: column; }
+      .room-bar { align-items: flex-start; flex-direction: column; }
+      .room-entry-grid { grid-template-columns: 1fr; }
+      .room-entry .name-input { grid-column: auto; }
     }
   </style>
 </head>
@@ -190,37 +222,65 @@
             <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
             <span class="under-button">20 questions · 15 sec each</span>
             <div class="score-note">Correct answers: <b>100 base + up to 15 speed + 25 combo points</b></div>
+            <div class="room-entry">
+              <div class="room-entry-title">Play live with friends</div>
+              <div class="room-entry-grid">
+                <input class="name-input" id="roomPlayerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your multiplayer name">
+                <button class="primary" id="createRoomButton">Create a room ↗</button>
+                <div style="display:flex;gap:7px;min-width:0">
+                  <input id="joinRoomCode" maxlength="8" autocomplete="off" placeholder="ROOM CODE" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.08em">
+                  <button class="secondary" id="joinRoomButton">Join</button>
+                </div>
+              </div>
+              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">First correct answer earns 100 points plus up to 15 for speed.</div>
+              <p class="room-error" id="roomError" aria-live="polite"></p>
+            </div>
           </div>
         </section>
 
         <section class="game-card card hidden" id="gameView" aria-live="polite">
+          <div class="room-panel hidden" id="roomPanel">
+            <div class="room-bar">
+              <div><span class="room-code-label">ROOM CODE</span><span class="room-code" id="roomCodeLabel"></span></div>
+              <div class="room-bar-actions"><button class="secondary" id="copyRoomButton">Copy invite link</button><button class="secondary" id="leaveRoomButton">Leave</button></div>
+            </div>
+            <div class="room-lobby hidden" id="roomLobby">
+              <h2 id="roomLobbyTitle">Your room is ready</h2>
+              <p id="roomLobbyCopy">Share the code with your friends, then start the round.</p>
+              <div class="room-players" id="lobbyPlayers"></div>
+              <button class="primary hidden" id="startRoomButton" style="margin-top:12px">Start the round ↗</button>
+            </div>
+          </div>
           <div class="game-top">
             <div class="round-label">QUESTION <b id="questionNumber">01</b> <span style="color:#b4b6c2">/ 20</span></div>
             <div class="score-pill">✦ <span id="scoreTop">0</span> pts</div>
           </div>
-          <div class="progress-track" aria-label="Game progress"><div class="progress-fill" id="progressFill"></div></div>
-          <div class="question-meta">
-            <div class="category-tag" id="categoryTag"></div>
-            <div class="timer" id="timerWrap"><div class="timer-track"><div class="timer-fill" id="timerFill"></div></div><span id="timerText">15s</span></div>
+          <div id="questionArea">
+            <div class="progress-track" aria-label="Game progress"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="question-meta">
+              <div class="category-tag" id="categoryTag"></div>
+              <div class="timer" id="timerWrap"><div class="timer-track"><div class="timer-fill" id="timerFill"></div></div><span id="timerText">15s</span></div>
+            </div>
+            <h2 class="question" id="questionText"></h2>
+            <div class="choices" id="choices"></div>
+            <div class="feedback" id="feedback" aria-live="polite"></div>
+            <div class="game-footer"><span class="quiet-note" id="roundHint">Trust your first instinct ✨</span><button class="secondary hidden" id="nextButton">Next question →</button></div>
           </div>
-          <h2 class="question" id="questionText"></h2>
-          <div class="choices" id="choices"></div>
-          <div class="feedback" id="feedback" aria-live="polite"></div>
-          <div class="game-footer"><span class="quiet-note" id="roundHint">Trust your first instinct ✨</span><button class="secondary hidden" id="nextButton">Next question →</button></div>
         </section>
 
         <section class="finish-card card hidden" id="finishView">
           <div class="finish-icon" id="finishIcon">✦</div>
-          <div class="finish-kicker">Round complete</div>
+          <div class="finish-kicker" id="finishKicker">Round complete</div>
           <h2 id="finishTitle">Nice work!</h2>
           <div class="finish-copy" id="finishCopy">You made it through all 20 questions.</div>
           <div class="final-score"><strong id="finalScore">0</strong><span>POINTS EARNED</span></div>
-          <div class="finish-copy">Add your name to the shared leaderboard.</div>
+          <div class="finish-copy" id="leaderboardPrompt">Add your name to the shared leaderboard.</div>
           <form class="save-row" id="scoreForm">
             <input id="playerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your name">
             <button class="primary" type="submit" id="saveButton">Save score</button>
           </form>
           <div class="saved-note" id="savedNote" aria-live="polite"></div>
+          <div class="room-results hidden" id="roomResults"></div>
           <button class="secondary again" id="againButton">Play this category again ↗</button>
           <button class="secondary again" id="menuButton">Choose a category</button>
         </section>
@@ -240,8 +300,11 @@
         </section>
         <section class="stat-card card hidden" id="statCard">
           <h2>This round</h2>
-          <div class="stat-block"><div class="stat-label">CORRECT ANSWERS</div><div class="stat-value" id="correctStat">0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span></div></div>
-          <div class="stat-block"><div class="stat-label">CURRENT STREAK</div><div class="stat-value streak-value" id="streakStat">0 🔥</div></div>
+          <div id="soloStats">
+            <div class="stat-block"><div class="stat-label">CORRECT ANSWERS</div><div class="stat-value" id="correctStat">0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span></div></div>
+            <div class="stat-block"><div class="stat-label">CURRENT STREAK</div><div class="stat-value streak-value" id="streakStat">0 🔥</div></div>
+          </div>
+          <div class="room-players hidden" id="roomScoreboard" style="margin-top:13px"></div>
         </section>
       </aside>
     </main>
@@ -725,6 +788,7 @@
     const SECONDS = 15;
     const HISTORY_KEY = 'quickfire.recent.v2';
     const LEADERBOARD_API = 'https://quickfire-leaderboard.alex-siyuan-hu.workers.dev/api/scores';
+    const ROOMS_API = LEADERBOARD_API.replace(/\/scores$/, '/rooms');
     let gameQuestions = [];
     let gameCategory = 'Mixed categories';
     let questionIndex = 0;
@@ -735,6 +799,19 @@
     let timerId = null;
     let locked = false;
     let scoreSaved = false;
+    let multiplayer = false;
+    let roomSocket = null;
+    let roomCode = '';
+    let roomPlayerId = '';
+    let ephemeralRoomPlayerId = '';
+    let roomPlayerName = '';
+    let roomState = null;
+    let roomTimeOffset = 0;
+    let roomReconnectId = null;
+    let roomReconnectAttempts = 0;
+    let multiRenderedIndex = -1;
+    let multiAnswerSent = false;
+    let multiplayerFinished = false;
     const allQuestions = CATEGORIES.flatMap(category => category.questions.map((q, i) => ({
       id: category.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-' + i,
       category: category.name, icon: category.icon, text: q[0], answers: q[1], correct: q[2], explanation: q[3]
@@ -811,19 +888,27 @@
     }
     function beginGame() {
       clearInterval(timerId);
+      multiplayer = false; multiplayerFinished = false; roomState = null;
       gameCategory = $('categorySelect').value || 'Mixed categories';
       gameQuestions = chooseQuestions($('categorySelect').value); questionIndex = 0; score = 0; correctCount = 0; streak = 0; locked = false; scoreSaved = false;
       $('welcomeView').classList.add('hidden'); $('finishView').classList.add('hidden'); $('gameView').classList.remove('hidden'); $('statCard').classList.remove('hidden'); $('howCard').classList.add('hidden');
+      $('roomPanel').classList.add('hidden'); $('questionArea').classList.remove('hidden'); $('gameView').querySelector('.game-top').classList.remove('hidden');
+      $('soloStats').classList.remove('hidden'); $('roomScoreboard').classList.add('hidden'); $('roomResults').classList.add('hidden');
+      $('scoreForm').classList.remove('hidden'); $('savedNote').classList.remove('hidden'); $('againButton').classList.remove('hidden'); $('menuButton').textContent = 'Choose a category';
+      $('leaderboardPrompt').classList.remove('hidden'); $('finishKicker').textContent = 'Round complete';
       $('scoreTop').textContent = '0'; $('correctStat').innerHTML = '0 <span style="font-size:13px;color:#969aaa;font-weight:700">/ 20</span>'; $('streakStat').textContent = '0 🔥';
       showQuestion();
     }
     function returnToMenu() {
       clearInterval(timerId);
+      clearTimeout(roomReconnectId);
       $('gameView').classList.add('hidden');
       $('finishView').classList.add('hidden');
       $('statCard').classList.add('hidden');
       $('welcomeView').classList.remove('hidden');
       $('howCard').classList.remove('hidden');
+      $('roomPanel').classList.add('hidden'); $('roomResults').classList.add('hidden'); $('roomScoreboard').classList.add('hidden');
+      $('soloStats').classList.remove('hidden'); $('questionArea').classList.remove('hidden'); $('gameView').querySelector('.game-top').classList.remove('hidden');
     }
     function showQuestion() {
       clearInterval(timerId); locked = false;
@@ -931,18 +1016,272 @@
     function escapeHTML(value) {
       return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     }
+    function getRoomPlayerId() {
+      try {
+        let id = sessionStorage.getItem('quickfire.roomPlayerId');
+        if (!id) {
+          id = crypto.randomUUID ? crypto.randomUUID() : 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          sessionStorage.setItem('quickfire.roomPlayerId', id);
+        }
+        return id;
+      } catch {
+        if (!ephemeralRoomPlayerId) ephemeralRoomPlayerId = 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        return ephemeralRoomPlayerId;
+      }
+    }
+    function roomNameFromInput() {
+      const name = $('roomPlayerName').value.trim().slice(0, 18) || 'Player';
+      $('roomPlayerName').value = name;
+      try { localStorage.setItem('quickfire.roomName', name); } catch { /* The name only needs to last for this room. */ }
+      return name;
+    }
+    async function createRoom() {
+      $('roomError').textContent = '';
+      const button = $('createRoomButton');
+      button.disabled = true; button.textContent = 'Creating…';
+      const category = $('categorySelect').value || 'Mixed categories';
+      try {
+        const result = await fetch(ROOMS_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            category,
+            hostName: roomNameFromInput(),
+            hostId: getRoomPlayerId(),
+            questions: chooseQuestions($('categorySelect').value)
+          })
+        });
+        const body = await result.json();
+        if (!result.ok) throw new Error(body.error || 'Could not create the room. Try again.');
+        enterRoom(body.code, true);
+      } catch (error) {
+        $('roomError').textContent = error.message || 'Could not reach the multiplayer server.';
+      } finally {
+        button.disabled = false; button.textContent = 'Create a room ↗';
+      }
+    }
+    function joinRoom() {
+      $('roomError').textContent = '';
+      const code = $('joinRoomCode').value.trim().toUpperCase();
+      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
+        $('roomError').textContent = 'Enter the 8-character room code.';
+        return;
+      }
+      enterRoom(code, false);
+    }
+    function enterRoom(code, isHost) {
+      clearInterval(timerId);
+      clearTimeout(roomReconnectId);
+      if (roomSocket) roomSocket.close();
+      multiplayer = true; multiplayerFinished = false; roomState = null; roomCode = code; roomPlayerId = getRoomPlayerId();
+      roomPlayerName = roomNameFromInput(); roomReconnectAttempts = 0; multiRenderedIndex = -1; multiAnswerSent = false;
+      gameCategory = $('categorySelect').value || 'Mixed categories';
+      $('welcomeView').classList.add('hidden'); $('finishView').classList.add('hidden'); $('gameView').classList.remove('hidden');
+      $('statCard').classList.remove('hidden'); $('howCard').classList.add('hidden');
+      $('soloStats').classList.add('hidden'); $('roomScoreboard').classList.remove('hidden'); $('roomScoreboard').replaceChildren();
+      $('roomPanel').classList.remove('hidden'); $('roomLobby').classList.remove('hidden'); $('questionArea').classList.add('hidden');
+      $('gameView').querySelector('.game-top').classList.add('hidden');
+      $('roomCodeLabel').textContent = code; $('roomLobbyTitle').textContent = isHost ? 'Your room is ready' : 'Joining the room…';
+      $('roomLobbyCopy').textContent = isHost ? 'Share the code with your friends, then start the round.' : 'Connecting to the live round…';
+      connectRoom();
+    }
+    function connectRoom() {
+      if (!multiplayer || !roomCode) return;
+      const address = new URL(ROOMS_API + '/' + roomCode);
+      address.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      address.searchParams.set('playerId', roomPlayerId);
+      address.searchParams.set('name', roomPlayerName);
+      const socket = new WebSocket(address);
+      roomSocket = socket;
+      socket.addEventListener('message', event => {
+        let state;
+        try { state = JSON.parse(event.data); } catch { return; }
+        if (state.type === 'error') { $('roomLobbyCopy').textContent = state.message; return; }
+        if (state.type !== 'state') return;
+        roomReconnectAttempts = 0;
+        roomState = state; roomTimeOffset = state.serverNow - Date.now();
+        renderRoomState();
+      });
+      socket.addEventListener('close', () => {
+        if (roomSocket !== socket || !multiplayer || multiplayerFinished) return;
+        if (roomReconnectAttempts >= 5) {
+          $('roomLobbyCopy').textContent = 'Could not connect to that room. Check the code and try joining again.';
+          $('feedback').className = 'feedback timeout';
+          $('feedback').textContent = 'Connection lost. Check your internet and return to the menu to rejoin.';
+          return;
+        }
+        roomReconnectAttempts++;
+        roomReconnectId = setTimeout(connectRoom, 900);
+      });
+    }
+    function roomAnswer(index) {
+      if (!multiplayer || !roomSocket || roomSocket.readyState !== WebSocket.OPEN || !roomState ||
+          roomState.status !== 'playing' || roomState.phase !== 'question' || roomState.you?.answered || multiAnswerSent) return;
+      multiAnswerSent = true;
+      document.querySelectorAll('#choices .choice').forEach(button => { button.disabled = true; });
+      roomSocket.send(JSON.stringify({ type: 'answer', answer: index }));
+    }
+    function renderRoomPlayers(target, players, options = {}) {
+      target.replaceChildren();
+      const sorted = options.sort ? [...players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)) : players;
+      sorted.forEach((player, index) => {
+        const row = document.createElement('div'); row.className = 'room-player' + (options.results && player.id === roomPlayerId ? ' me' : '');
+        const name = document.createElement('span'); name.className = 'room-player-name';
+        name.textContent = (options.results ? String(index + 1) + '. ' : '') + player.name + (player.id === roomPlayerId ? ' (you)' : '');
+        const meta = document.createElement('span'); meta.className = 'room-player-meta';
+        if (options.results) meta.textContent = player.score.toLocaleString() + ' pts · ' + player.correct + ' right';
+        else if (roomState?.status === 'lobby') { meta.textContent = player.connected ? 'Here' : 'Offline'; meta.classList.toggle('offline', !player.connected); }
+        else if (roomState?.phase === 'reveal' && roomState.outcome?.winnerId === player.id) { meta.textContent = 'First · +' + roomState.outcome.points; meta.classList.add('ready'); }
+        else if (roomState?.phase === 'question' && player.answered) { meta.textContent = 'Answered'; meta.classList.add('ready'); }
+        else if (roomState?.phase === 'reveal') meta.textContent = 'No points';
+        else meta.textContent = player.answered ? 'Answered' : 'Thinking';
+        row.append(name, meta); target.append(row);
+      });
+    }
+    function renderRoomState() {
+      const state = roomState;
+      if (!state) return;
+      $('roomCodeLabel').textContent = state.code;
+      renderRoomPlayers($('lobbyPlayers'), state.players);
+      renderRoomPlayers($('roomScoreboard'), state.players, { sort: true, results: state.status === 'finished' });
+      $('startRoomButton').classList.toggle('hidden', !(state.status === 'lobby' && state.you?.isHost));
+      if (state.status === 'lobby') {
+        $('roomLobby').classList.remove('hidden'); $('questionArea').classList.add('hidden');
+        $('gameView').querySelector('.game-top').classList.add('hidden');
+        $('roomLobbyTitle').textContent = state.you?.isHost ? 'Your room is ready' : 'Waiting for the host';
+        $('roomLobbyCopy').textContent = state.you?.isHost ? 'Share the code with your friends. Start when everyone is ready.' : 'The host will start the round when everyone is ready.';
+        $('startRoomButton').disabled = state.players.length < 1;
+        clearInterval(timerId);
+        return;
+      }
+      $('roomLobby').classList.add('hidden');
+      $('gameView').querySelector('.game-top').classList.remove('hidden');
+      $('statCard').querySelector('h2').textContent = state.status === 'finished' ? 'Final standings' : 'Players';
+      if (state.status === 'finished') {
+        clearInterval(timerId); multiplayerFinished = true;
+        $('roomPanel').classList.add('hidden'); $('questionArea').classList.add('hidden'); $('gameView').classList.add('hidden');
+        $('finishView').classList.remove('hidden'); $('statCard').classList.remove('hidden');
+        $('finishKicker') && ($('finishKicker').textContent = 'Live room complete');
+        const sorted = [...state.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        const winner = sorted[0];
+        $('finishTitle').textContent = winner?.id === roomPlayerId ? 'You won!' : (winner?.name || 'Round complete!') + ' wins!';
+        $('finishCopy').textContent = winner ? winner.name + ' finished on top with ' + winner.score.toLocaleString() + ' points.' : 'Thanks for playing.';
+        $('finalScore').textContent = (state.players.find(player => player.id === roomPlayerId)?.score || 0).toLocaleString();
+        $('finishIcon').textContent = winner?.id === roomPlayerId ? '🏆' : '✦';
+        $('scoreForm').classList.add('hidden'); $('savedNote').classList.add('hidden'); $('roomResults').classList.remove('hidden');
+        $('leaderboardPrompt').classList.add('hidden');
+        renderRoomPlayers($('roomResults'), state.players, { sort: true, results: true });
+        $('againButton').classList.add('hidden'); $('menuButton').textContent = 'Back to the menu';
+        return;
+      }
+      $('gameView').classList.remove('hidden'); $('questionArea').classList.remove('hidden'); $('statCard').classList.remove('hidden');
+      $('scoreForm').classList.remove('hidden'); $('savedNote').classList.remove('hidden'); $('roomResults').classList.add('hidden');
+      $('finishKicker') && ($('finishKicker').textContent = 'Round complete');
+      $('questionNumber').textContent = String(state.questionIndex + 1).padStart(2, '0');
+      $('progressFill').style.width = (state.questionIndex / state.total * 100) + '%';
+      $('scoreTop').textContent = (state.players.find(player => player.id === roomPlayerId)?.score || 0).toLocaleString();
+      $('categoryTag').textContent = state.question.icon + '  ' + state.question.category;
+      const isNewQuestion = multiRenderedIndex !== state.questionIndex;
+      if (isNewQuestion) {
+        multiRenderedIndex = state.questionIndex; multiAnswerSent = false;
+        $('questionText').textContent = state.question.text;
+        $('feedback').className = 'feedback'; $('feedback').textContent = '';
+        $('choices').replaceChildren();
+        shuffle(state.question.answers.map((text, index) => ({ text, index }))).forEach((option, visibleIndex) => {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'choice'; button.dataset.answer = option.index;
+          const letter = document.createElement('span'); letter.className = 'choice-letter'; letter.textContent = String.fromCharCode(65 + visibleIndex);
+          const answerText = document.createElement('span'); answerText.className = 'choice-text'; answerText.textContent = option.text;
+          button.append(letter, answerText); button.addEventListener('click', () => roomAnswer(option.index)); $('choices').append(button);
+        });
+      }
+      const revealed = state.phase === 'reveal';
+      multiAnswerSent = !!state.you?.answered;
+      document.querySelectorAll('#choices .choice').forEach(button => {
+        const answer = Number(button.dataset.answer);
+        button.disabled = revealed || state.you?.answered || state.status !== 'playing';
+        button.classList.toggle('is-correct', revealed && answer === state.question.correct);
+        button.classList.toggle('is-wrong', !revealed && state.you?.answered && answer === state.you.answer);
+      });
+      if (revealed) {
+        const winner = state.players.find(player => player.id === state.outcome?.winnerId);
+        const correctText = escapeHTML(state.question.answers[state.question.correct]);
+        if (winner) {
+          $('feedback').className = 'feedback';
+          $('feedback').innerHTML = '<b>✓ ' + escapeHTML(winner.name) + ' got it first for +' + state.outcome.points + ' points.</b> ' + escapeHTML(state.question.explanation);
+        } else {
+          $('feedback').className = 'feedback timeout';
+          $('feedback').innerHTML = '<b>⏱ No points this round.</b> The answer was ' + correctText + '. ' + escapeHTML(state.question.explanation);
+        }
+      } else if (state.you?.answered) {
+        $('feedback').className = 'feedback wrong';
+        $('feedback').innerHTML = '<b>Not quite.</b> Your answer is locked. Wait for someone to get it or for time to run out.';
+      } else {
+        const answered = state.players.filter(player => player.answered).length;
+        $('feedback').className = 'feedback';
+        $('feedback').textContent = answered ? answered + ' of ' + state.players.length + ' players have answered.' : '';
+      }
+      startRoomTimer();
+    }
+    function startRoomTimer() {
+      clearInterval(timerId);
+      const duration = roomState?.phase === 'reveal' ? 4 : 15;
+      const update = () => {
+        if (!roomState || roomState.status !== 'playing') return;
+        const remaining = Math.max(0, (roomState.deadline - (Date.now() + roomTimeOffset)) / 1000);
+        timeLeft = remaining; updateTimer();
+        if (roomState.phase === 'reveal') $('roundHint').textContent = 'Next question in ' + Math.ceil(remaining) + 's…';
+        else if (roomState.you?.answered) $('roundHint').textContent = 'Waiting for the first correct answer ✨';
+        else $('roundHint').textContent = 'First correct answer earns points ✨';
+        const fraction = remaining / duration;
+        $('timerFill').style.width = Math.max(0, fraction * 100) + '%';
+      };
+      update(); timerId = setInterval(update, 100);
+    }
+    async function copyRoomInvite() {
+      const invite = new URL(location.href); invite.search = ''; invite.searchParams.set('room', roomCode);
+      try {
+        await navigator.clipboard.writeText(invite.toString());
+        $('copyRoomButton').textContent = 'Link copied ✓';
+        setTimeout(() => { if (multiplayer) $('copyRoomButton').textContent = 'Copy invite link'; }, 1600);
+      } catch {
+        window.prompt('Copy this invite link:', invite.toString());
+      }
+    }
+    function leaveRoom() {
+      multiplayerFinished = true; multiplayer = false; clearInterval(timerId); clearTimeout(roomReconnectId);
+      const socket = roomSocket; roomSocket = null; if (socket) socket.close();
+      roomState = null; roomCode = ''; returnToMenu();
+    }
     $('startButton').addEventListener('click', beginGame);
+    $('createRoomButton').addEventListener('click', createRoom);
+    $('joinRoomButton').addEventListener('click', joinRoom);
+    $('joinRoomCode').addEventListener('keydown', event => { if (event.key === 'Enter') joinRoom(); });
+    $('startRoomButton').addEventListener('click', () => {
+      if (roomSocket?.readyState === WebSocket.OPEN) roomSocket.send(JSON.stringify({ type: 'start' }));
+    });
+    $('copyRoomButton').addEventListener('click', copyRoomInvite);
+    $('leaveRoomButton').addEventListener('click', leaveRoom);
     $('againButton').addEventListener('click', beginGame);
-    $('menuButton').addEventListener('click', returnToMenu);
+    $('menuButton').addEventListener('click', () => { if (multiplayer) leaveRoom(); else returnToMenu(); });
     $('nextButton').addEventListener('click', advance);
     $('scoreForm').addEventListener('submit', saveScore);
     document.addEventListener('keydown', event => {
       if ($('gameView').classList.contains('hidden')) return;
-      if (!locked && /^[1-4]$/.test(event.key)) {
+      if (multiplayer) {
+        if (roomState?.phase === 'question' && !roomState.you?.answered && /^[1-4]$/.test(event.key)) {
+          const buttons = [...document.querySelectorAll('#choices .choice:not(:disabled)')]; buttons[Number(event.key) - 1]?.click();
+        }
+      } else if (!locked && /^[1-4]$/.test(event.key)) {
         const buttons = [...document.querySelectorAll('.choice:not(:disabled)')]; buttons[Number(event.key) - 1]?.click();
       } else if (locked && (event.key === 'Enter' || event.key === ' ')) advance();
     });
+    try { $('roomPlayerName').value = localStorage.getItem('quickfire.roomName') || ''; } catch { /* Multiplayer works without remembered names. */ }
     renderLeaderboard();
+    const invitedRoom = new URLSearchParams(location.search).get('room');
+    if (invitedRoom) {
+      $('joinRoomCode').value = invitedRoom.toUpperCase();
+      joinRoom();
+    }
   </script>
 </body>
 </html>
