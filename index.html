@@ -57,11 +57,15 @@
     .play-setup-heading { margin-bottom: 11px; color: #d6d1ff; font-size: 9px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
     .play-setup .category-picker { max-width: none; margin: 0 0 12px; }
     .play-modes { display: grid; grid-template-columns: minmax(120px, .75fr) minmax(0, 1.4fr); gap: 9px; align-items: stretch; }
-    .solo-mode { min-width: 0; padding: 11px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff08; }
+    .solo-mode { min-width: 0; display: flex; flex-direction: column; padding: 11px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff08; }
     .mode-label { margin-bottom: 9px; color: #e5e2f4; font-size: 9px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
     .solo-mode .primary { width: 100%; min-height: 43px; padding: 0 10px; font-size: 11px; }
     .solo-mode .under-button { display: block; margin: 8px 0 0; color: #aaa6c3; font-size: 9px; line-height: 1.4; }
     .solo-mode .score-note { margin-top: 8px; font-size: 9px; line-height: 1.5; }
+    .solo-challenge { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 9px; border: 1px solid #ffffff1c; border-radius: 10px; background: #ffffff0a; }
+    .solo-challenge-mark { flex: 0 0 27px; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; color: var(--lime); background: #d7f36a18; font-size: 14px; }
+    .solo-challenge-copy { color: #aaa6c3; font-size: 9px; line-height: 1.45; }
+    .solo-challenge-copy strong { color: white; font-size: 10px; }
     .primary { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 49px; padding: 0 19px; border: 0; border-radius: 13px; background: var(--lime); color: #242b20; font-weight: 850; font-size: 13px; cursor: pointer; transition: transform .16s, box-shadow .16s, background .16s; }
     .primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #d7f36a33; background: #e2fa83; }
     .primary:focus-visible, .choice:focus-visible, input:focus-visible, .secondary:focus-visible { outline: 3px solid #ae9aff; outline-offset: 3px; }
@@ -239,6 +243,10 @@
                   <button class="primary" id="startButton">Let’s play <span class="button-arrow">↗</span></button>
                   <span class="under-button">20 questions · 15 sec each</span>
                   <div class="score-note">Correct answers: <b>100 base + up to 15 speed + 25 combo points</b></div>
+                  <div class="solo-challenge">
+                    <span class="solo-challenge-mark">✦</span>
+                    <div class="solo-challenge-copy"><strong>Build your streak</strong><br>Keep getting answers right for combo points</div>
+                  </div>
                 </div>
                 <div class="room-entry">
                   <div class="room-entry-title">Play live with friends</div>
