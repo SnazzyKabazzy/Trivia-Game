@@ -186,6 +186,10 @@ export class QuickfireRoom {
       const previous = this.sockets.get(playerId);
       if (previous) previous.close(4000, 'Reconnected from another tab');
       this.sockets.set(playerId, server);
+      if (this.room.status === 'lobby' && !this.room.hostId) {
+        const nextHost = Object.values(this.room.players).find(player => this.sockets.has(player.id));
+        this.room.hostId = nextHost?.id || playerId;
+      }
       server.addEventListener('message', event => {
         this.enqueue(() => this.handleMessage(server, playerId, event.data));
       });
@@ -193,12 +197,17 @@ export class QuickfireRoom {
         this.enqueue(async () => {
           if (this.sockets.get(playerId) === server) {
             this.sockets.delete(playerId);
-            await this.broadcast();
+            if (this.room?.status === 'lobby' && this.room.hostId === playerId) {
+              const nextHost = Object.values(this.room.players).find(player => this.sockets.has(player.id));
+              this.room.hostId = nextHost?.id || null;
+            }
+            const resolved = await this.resolveAllMissed();
+            if (!resolved) {
+              await this.persist();
+              await this.broadcast();
+            }
           }
         });
-      });
-      server.addEventListener('error', () => {
-        if (this.sockets.get(playerId) === server) this.sockets.delete(playerId);
       });
       await this.persist();
       await this.broadcast();
@@ -268,9 +277,25 @@ export class QuickfireRoom {
       this.room.deadline = Date.now() + 4000;
       this.room.outcome = { type: 'correct', winnerId: playerId, points };
       await this.ctx.storage.setAlarm(this.room.deadline);
+    } else if (await this.resolveAllMissed()) {
+      return;
     }
     await this.persist();
     await this.broadcast();
+  }
+
+  async resolveAllMissed() {
+    if (!this.room || this.room.status !== 'playing' || this.room.phase !== 'question') return false;
+    const activePlayers = Object.values(this.room.players).filter(player => this.sockets.has(player.id));
+    const correct = this.room.questions[this.room.questionIndex].correct;
+    if (!activePlayers.length || !activePlayers.every(player => player.answered && player.lastAnswer !== correct)) return false;
+    this.room.phase = 'reveal';
+    this.room.deadline = Date.now() + 4000;
+    this.room.outcome = { type: 'missed', winnerId: null, points: 0 };
+    await this.ctx.storage.setAlarm(this.room.deadline);
+    await this.persist();
+    await this.broadcast();
+    return true;
   }
 
   async advanceIfDue() {

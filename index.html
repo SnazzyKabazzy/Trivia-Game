@@ -212,7 +212,7 @@
             <div class="category-list" aria-label="Question categories">
               <span class="category-chip">🔬 Science</span><span class="category-chip">🌎 Geography</span><span class="category-chip">➗ Math</span><span class="category-chip">📖 English</span><span class="category-chip">+ 6 more</span>
             </div>
-            <label class="category-picker" for="categorySelect">Choose your round
+            <label class="category-picker" for="categorySelect">Category for solo or multiplayer
               <select id="categorySelect">
                 <option value="">Mixed categories</option>
                 <option>Science</option><option>Geography</option><option>Math</option><option>English</option>
@@ -233,7 +233,7 @@
                   <button class="secondary" id="joinRoomButton">Join</button>
                 </div>
               </div>
-              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">Four-letter codes · first correct answer earns 100 points plus up to 15 for speed.</div>
+              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">Uses the category selected above · four-letter codes · first correct earns 100 points plus up to 15 for speed.</div>
               <p class="room-error" id="roomError" aria-live="polite"></p>
             </div>
           </div>
@@ -1209,7 +1209,7 @@
         const answer = Number(button.dataset.answer);
         button.disabled = revealed || state.you?.answered || state.status !== 'playing';
         button.classList.toggle('is-correct', revealed && answer === state.question.correct);
-        button.classList.toggle('is-wrong', !revealed && state.you?.answered && answer === state.you.answer);
+        button.classList.toggle('is-wrong', state.you?.answered && answer === state.you.answer && answer !== state.question.correct);
         button.querySelector('.choice-winner')?.remove();
         if (revealed && state.outcome?.winnerId && answer === state.question.correct) {
           const winner = state.players.find(player => player.id === state.outcome.winnerId);
@@ -1228,6 +1228,9 @@
         if (winner) {
           $('feedback').className = 'feedback';
           $('feedback').innerHTML = '<b>✓ First correct answer.</b> ' + escapeHTML(state.question.explanation);
+        } else if (state.outcome?.type === 'missed') {
+          $('feedback').className = 'feedback timeout';
+          $('feedback').innerHTML = '<b>Everyone missed it. No points this round.</b> The answer was ' + correctText + '. ' + escapeHTML(state.question.explanation);
         } else {
           $('feedback').className = 'feedback timeout';
           $('feedback').innerHTML = '<b>⏱ No points this round.</b> The answer was ' + correctText + '. ' + escapeHTML(state.question.explanation);
