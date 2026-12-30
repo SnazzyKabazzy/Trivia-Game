@@ -3,7 +3,7 @@ const CATEGORIES = new Set([
   'Mixed categories', 'Science', 'Geography', 'Math', 'English', 'History',
   'Sports', 'Gaming', 'Nature', 'Technology', 'Arts & Music'
 ]);
-const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function allowedOrigin(origin) {
   return origin === ALLOWED_ORIGIN || /^http:\/\/localhost(?::\d+)?$/.test(origin);
@@ -29,7 +29,7 @@ function json(body, status, origin) {
 }
 
 function roomCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
   return [...bytes].map(byte => ROOM_CODE_CHARS[byte % ROOM_CODE_CHARS.length]).join('');
 }
 
@@ -109,7 +109,7 @@ export default {
       if (!hostId || !hostName || !CATEGORIES.has(category) || !validQuestions(input.questions)) {
         return json({ error: 'Invalid room setup' }, 400, origin);
       }
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 24; attempt++) {
         const code = roomCode();
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
         const init = new Request('https://room.internal/init', {
@@ -124,7 +124,7 @@ export default {
       return json({ error: 'Could not reserve a room code. Try again.' }, 503, origin);
     }
 
-    const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})$/i);
+    const match = url.pathname.match(/^\/api\/rooms\/([A-Z]{4})$/i);
     if (match && request.method === 'GET') {
       const code = match[1].toUpperCase();
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
@@ -223,12 +223,14 @@ export class QuickfireRoom {
       questionIndex: 0,
       phase: 'question',
       deadline: null,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       outcome: null,
       players: {
         [input.hostId]: { id: input.hostId, name: input.hostName, score: 0, correct: 0, answered: false, lastAnswer: null }
       }
     };
     await this.persist();
+    await this.ctx.storage.setAlarm(this.room.expiresAt);
     return json({ created: true }, 201, '');
   }
 
@@ -244,6 +246,7 @@ export class QuickfireRoom {
       this.room.phase = 'question';
       this.room.questionIndex = 0;
       this.room.deadline = Date.now() + 15000;
+      this.room.expiresAt = null;
       this.room.outcome = null;
       await this.ctx.storage.setAlarm(this.room.deadline);
       await this.persist();
@@ -282,7 +285,8 @@ export class QuickfireRoom {
       if (this.room.questionIndex >= this.room.questions.length) {
         this.room.status = 'finished';
         this.room.outcome = null;
-        await this.ctx.storage.deleteAlarm();
+        this.room.expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+        await this.ctx.storage.setAlarm(this.room.expiresAt);
       } else {
         this.room.phase = 'question';
         this.room.deadline = Date.now() + 15000;
@@ -301,6 +305,17 @@ export class QuickfireRoom {
   async alarm() {
     await this.enqueue(async () => {
       await this.load();
+      if (this.room && (this.room.status === 'lobby' || this.room.status === 'finished') &&
+          this.room.expiresAt && Date.now() >= this.room.expiresAt) {
+        await this.ctx.storage.delete('room');
+        await this.ctx.storage.deleteAlarm();
+        this.room = null;
+        for (const socket of this.sockets.values()) {
+          try { socket.send(JSON.stringify({ type: 'error', message: 'This room has expired.' })); socket.close(4001, 'Room expired'); } catch { /* The player may already be disconnected. */ }
+        }
+        this.sockets.clear();
+        return;
+      }
       await this.advanceIfDue();
     });
   }

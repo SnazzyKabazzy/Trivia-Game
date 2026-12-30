@@ -102,14 +102,15 @@
     .room-lobby p { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .room-lobby .primary { min-height: 41px; font-size: 11px; }
     .room-players { display: grid; gap: 6px; }
-    .room-player { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eeeff4; border-radius: 10px; background: white; }
-    .room-player-name { min-width: 0; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 780; text-overflow: ellipsis; white-space: nowrap; }
+    .room-player { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eeeff4; border-left: 3px solid var(--player-color, var(--purple)); border-radius: 10px; background: white; }
+    .room-player-name { min-width: 0; overflow: hidden; color: var(--player-color, var(--ink)); font-size: 11px; font-weight: 820; text-overflow: ellipsis; white-space: nowrap; }
     .room-player-meta { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
     .room-player-meta.ready { color: var(--green); }
     .room-player-meta.offline { color: #a1a5b2; }
     .room-results { width: min(100%, 360px); margin: 16px auto; display: grid; gap: 6px; text-align: left; }
     .room-results .room-player.me { border-color: #bdb1ff; background: #faf9ff; }
     .room-results .room-player-name::before { color: var(--purple); }
+    .choice-winner { flex: 0 0 auto; margin-left: auto; padding: 5px 7px; border-radius: 7px; color: var(--player-color, var(--purple)); background: var(--player-wash, #f1edff); font-size: 9px; line-height: 1.2; font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
     .game-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
     .round-label { color: var(--muted); font-size: 11px; font-weight: 700; }
     .round-label b { color: var(--ink); }
@@ -130,7 +131,7 @@
     .choice:hover:not(:disabled) { border-color: #c7bbff; background: #fbfaff; transform: translateY(-1px); }
     .choice:disabled { cursor: default; }
     .choice-letter { flex: 0 0 27px; display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid #e7e8ee; border-radius: 8px; color: #7d8292; background: #fafafd; font-size: 10px; font-weight: 850; }
-    .choice-text { font-size: 12px; line-height: 1.4; font-weight: 680; }
+    .choice-text { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; font-weight: 680; }
     .choice.is-correct { border-color: #85d5b4; background: #f1fbf6; }
     .choice.is-correct .choice-letter { border-color: #b9e6d2; background: #dff6eb; color: #25835d; }
     .choice.is-wrong { border-color: #e8a3aa; background: #fff5f5; }
@@ -228,11 +229,11 @@
                 <input class="name-input" id="roomPlayerName" maxlength="18" autocomplete="nickname" placeholder="Your name" aria-label="Your multiplayer name">
                 <button class="primary" id="createRoomButton">Create a room ↗</button>
                 <div style="display:flex;gap:7px;min-width:0">
-                  <input id="joinRoomCode" maxlength="8" autocomplete="off" placeholder="ROOM CODE" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.08em">
+                  <input id="joinRoomCode" maxlength="4" autocomplete="off" placeholder="4 LETTER CODE" aria-label="Four-letter room code" style="text-transform:uppercase;letter-spacing:.08em">
                   <button class="secondary" id="joinRoomButton">Join</button>
                 </div>
               </div>
-              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">First correct answer earns 100 points plus up to 15 for speed.</div>
+              <div style="margin-top:8px;color:#aaa6c3;font-size:9px">Four-letter codes · first correct answer earns 100 points plus up to 15 for speed.</div>
               <p class="room-error" id="roomError" aria-live="polite"></p>
             </div>
           </div>
@@ -786,6 +787,11 @@
 
     const TOTAL = 20;
     const SECONDS = 15;
+    const PLAYER_COLORS = [
+      ['#7355ed', '#f1edff'], ['#2572c9', '#edf5ff'], ['#147f70', '#e9f8f5'],
+      ['#a76508', '#fff5e5'], ['#aa438a', '#fff0f9'], ['#4f58bc', '#f0f1ff'],
+      ['#287e50', '#edfaf1'], ['#137495', '#eaf8fc'], ['#875f39', '#fbf2e8'], ['#496779', '#eff5f8']
+    ];
     const HISTORY_KEY = 'quickfire.recent.v2';
     const LEADERBOARD_API = 'https://quickfire-leaderboard.alex-siyuan-hu.workers.dev/api/scores';
     const ROOMS_API = LEADERBOARD_API.replace(/\/scores$/, '/rooms');
@@ -1063,8 +1069,8 @@
     function joinRoom() {
       $('roomError').textContent = '';
       const code = $('joinRoomCode').value.trim().toUpperCase();
-      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
-        $('roomError').textContent = 'Enter the 8-character room code.';
+      if (!/^[A-Z]{4}$/.test(code)) {
+        $('roomError').textContent = 'Enter the 4-letter room code.';
         return;
       }
       enterRoom(code, false);
@@ -1126,10 +1132,13 @@
       const sorted = options.sort ? [...players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)) : players;
       sorted.forEach((player, index) => {
         const row = document.createElement('div'); row.className = 'room-player' + (options.results && player.id === roomPlayerId ? ' me' : '');
+        const color = PLAYER_COLORS[players.findIndex(item => item.id === player.id) % PLAYER_COLORS.length];
+        row.style.setProperty('--player-color', color[0]); row.style.setProperty('--player-wash', color[1]);
         const name = document.createElement('span'); name.className = 'room-player-name';
         name.textContent = (options.results ? String(index + 1) + '. ' : '') + player.name + (player.id === roomPlayerId ? ' (you)' : '');
         const meta = document.createElement('span'); meta.className = 'room-player-meta';
         if (options.results) meta.textContent = player.score.toLocaleString() + ' pts · ' + player.correct + ' right';
+        else if (options.scoreboard) meta.textContent = player.score.toLocaleString() + ' pts';
         else if (roomState?.status === 'lobby') { meta.textContent = player.connected ? 'Here' : 'Offline'; meta.classList.toggle('offline', !player.connected); }
         else if (roomState?.phase === 'reveal' && roomState.outcome?.winnerId === player.id) { meta.textContent = 'First · +' + roomState.outcome.points; meta.classList.add('ready'); }
         else if (roomState?.phase === 'question' && player.answered) { meta.textContent = 'Answered'; meta.classList.add('ready'); }
@@ -1143,7 +1152,7 @@
       if (!state) return;
       $('roomCodeLabel').textContent = state.code;
       renderRoomPlayers($('lobbyPlayers'), state.players);
-      renderRoomPlayers($('roomScoreboard'), state.players, { sort: true, results: state.status === 'finished' });
+      renderRoomPlayers($('roomScoreboard'), state.players, { sort: true, scoreboard: state.status === 'playing', results: state.status === 'finished' });
       $('startRoomButton').classList.toggle('hidden', !(state.status === 'lobby' && state.you?.isHost));
       if (state.status === 'lobby') {
         $('roomLobby').classList.remove('hidden'); $('questionArea').classList.add('hidden');
@@ -1201,13 +1210,24 @@
         button.disabled = revealed || state.you?.answered || state.status !== 'playing';
         button.classList.toggle('is-correct', revealed && answer === state.question.correct);
         button.classList.toggle('is-wrong', !revealed && state.you?.answered && answer === state.you.answer);
+        button.querySelector('.choice-winner')?.remove();
+        if (revealed && state.outcome?.winnerId && answer === state.question.correct) {
+          const winner = state.players.find(player => player.id === state.outcome.winnerId);
+          if (winner) {
+            const color = PLAYER_COLORS[state.players.findIndex(player => player.id === winner.id) % PLAYER_COLORS.length];
+            const badge = document.createElement('span'); badge.className = 'choice-winner';
+            badge.style.setProperty('--player-color', color[0]); badge.style.setProperty('--player-wash', color[1]);
+            badge.textContent = winner.name + ' +' + state.outcome.points;
+            button.append(badge);
+          }
+        }
       });
       if (revealed) {
         const winner = state.players.find(player => player.id === state.outcome?.winnerId);
         const correctText = escapeHTML(state.question.answers[state.question.correct]);
         if (winner) {
           $('feedback').className = 'feedback';
-          $('feedback').innerHTML = '<b>✓ ' + escapeHTML(winner.name) + ' got it first for +' + state.outcome.points + ' points.</b> ' + escapeHTML(state.question.explanation);
+          $('feedback').innerHTML = '<b>✓ First correct answer.</b> ' + escapeHTML(state.question.explanation);
         } else {
           $('feedback').className = 'feedback timeout';
           $('feedback').innerHTML = '<b>⏱ No points this round.</b> The answer was ' + correctText + '. ' + escapeHTML(state.question.explanation);
