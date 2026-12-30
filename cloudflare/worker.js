@@ -360,6 +360,7 @@ export class QuickfireRoom {
       category: room.category,
       status: room.status,
       phase: room.phase,
+      hostId: room.hostId,
       questionIndex: room.questionIndex,
       total: room.questions.length,
       deadline: room.deadline,
@@ -372,6 +373,9 @@ export class QuickfireRoom {
         ...(reveal ? { correct: question.correct, explanation: question.explanation } : {})
       } : null,
       outcome: room.outcome,
+      wrongSelections: reveal && question ? Object.values(room.players)
+        .filter(player => player.answered && player.lastAnswer !== question.correct)
+        .map(player => ({ id: player.id, name: player.name, answer: player.lastAnswer })) : [],
       players: Object.values(room.players).map(player => ({
         id: player.id,
         name: player.name,

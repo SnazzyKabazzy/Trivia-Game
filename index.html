@@ -100,6 +100,7 @@
     .room-lobby { padding-top: 13px; }
     .room-lobby h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.04em; }
     .room-lobby p { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .room-host { display: inline-flex; align-items: center; min-height: 26px; margin: -4px 0 12px; padding: 0 9px; border: 1px solid #e8e5f5; border-radius: 8px; color: var(--player-color, var(--purple)); background: var(--player-wash, #f1edff); font-size: 9px; font-weight: 850; letter-spacing: .04em; }
     .room-lobby .primary { min-height: 41px; font-size: 11px; }
     .room-players { display: grid; gap: 6px; }
     .room-player { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eeeff4; border-left: 3px solid var(--player-color, var(--purple)); border-radius: 10px; background: white; }
@@ -110,7 +111,8 @@
     .room-results { width: min(100%, 360px); margin: 16px auto; display: grid; gap: 6px; text-align: left; }
     .room-results .room-player.me { border-color: #bdb1ff; background: #faf9ff; }
     .room-results .room-player-name::before { color: var(--purple); }
-    .choice-winner { flex: 0 0 auto; margin-left: auto; padding: 5px 7px; border-radius: 7px; color: var(--player-color, var(--purple)); background: var(--player-wash, #f1edff); font-size: 9px; line-height: 1.2; font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+    .choice-attributions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 48%; margin-left: auto; }
+    .choice-winner { padding: 5px 7px; border-radius: 7px; color: var(--player-color, var(--purple)); background: var(--player-wash, #f1edff); font-size: 9px; line-height: 1.2; font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
     .game-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
     .round-label { color: var(--muted); font-size: 11px; font-weight: 700; }
     .round-label b { color: var(--ink); }
@@ -248,6 +250,7 @@
             <div class="room-lobby hidden" id="roomLobby">
               <h2 id="roomLobbyTitle">Your room is ready</h2>
               <p id="roomLobbyCopy">Share the code with your friends, then start the round.</p>
+              <div class="room-host" id="roomHostLabel"></div>
               <div class="room-players" id="lobbyPlayers"></div>
               <button class="primary hidden" id="startRoomButton" style="margin-top:12px">Start the round ↗</button>
             </div>
@@ -1151,6 +1154,15 @@
       const state = roomState;
       if (!state) return;
       $('roomCodeLabel').textContent = state.code;
+      const host = state.players.find(player => player.id === state.hostId);
+      const hostLabel = $('roomHostLabel');
+      if (host) {
+        const hostColor = PLAYER_COLORS[state.players.findIndex(player => player.id === host.id) % PLAYER_COLORS.length];
+        hostLabel.style.setProperty('--player-color', hostColor[0]); hostLabel.style.setProperty('--player-wash', hostColor[1]);
+        hostLabel.textContent = 'HOST · ' + host.name;
+      } else {
+        hostLabel.textContent = 'Waiting for a host';
+      }
       renderRoomPlayers($('lobbyPlayers'), state.players);
       renderRoomPlayers($('roomScoreboard'), state.players, { sort: true, scoreboard: state.status === 'playing', results: state.status === 'finished' });
       $('startRoomButton').classList.toggle('hidden', !(state.status === 'lobby' && state.you?.isHost));
@@ -1207,18 +1219,28 @@
       multiAnswerSent = !!state.you?.answered;
       document.querySelectorAll('#choices .choice').forEach(button => {
         const answer = Number(button.dataset.answer);
+        const wrongSelections = revealed ? (state.wrongSelections || []).filter(selection => selection.answer === answer) : [];
+        const isOwnWrong = state.you?.answered && answer === state.you.answer && answer !== state.question.correct;
         button.disabled = revealed || state.you?.answered || state.status !== 'playing';
         button.classList.toggle('is-correct', revealed && answer === state.question.correct);
-        button.classList.toggle('is-wrong', state.you?.answered && answer === state.you.answer && answer !== state.question.correct);
-        button.querySelector('.choice-winner')?.remove();
-        if (revealed && state.outcome?.winnerId && answer === state.question.correct) {
-          const winner = state.players.find(player => player.id === state.outcome.winnerId);
-          if (winner) {
-            const color = PLAYER_COLORS[state.players.findIndex(player => player.id === winner.id) % PLAYER_COLORS.length];
-            const badge = document.createElement('span'); badge.className = 'choice-winner';
-            badge.style.setProperty('--player-color', color[0]); badge.style.setProperty('--player-wash', color[1]);
-            badge.textContent = winner.name + ' +' + state.outcome.points;
-            button.append(badge);
+        button.classList.toggle('is-wrong', isOwnWrong || (revealed && answer !== state.question.correct && wrongSelections.length > 0));
+        button.querySelector('.choice-attributions')?.remove();
+        if (revealed) {
+          const attributions = wrongSelections.map(selection => ({ ...selection, winner: false }));
+          if (state.outcome?.winnerId && answer === state.question.correct) {
+            const winner = state.players.find(player => player.id === state.outcome.winnerId);
+            if (winner) attributions.push({ ...winner, winner: true });
+          }
+          if (attributions.length) {
+            const group = document.createElement('span'); group.className = 'choice-attributions';
+            attributions.forEach(player => {
+              const color = PLAYER_COLORS[state.players.findIndex(item => item.id === player.id) % PLAYER_COLORS.length];
+              const badge = document.createElement('span'); badge.className = 'choice-winner';
+              badge.style.setProperty('--player-color', color[0]); badge.style.setProperty('--player-wash', color[1]);
+              badge.textContent = player.name + (player.winner ? ' +' + state.outcome.points : '');
+              group.append(badge);
+            });
+            button.append(group);
           }
         }
       });
