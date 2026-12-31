@@ -120,6 +120,8 @@
     .leader-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 750; }
     .leader-date { margin-top: 3px; color: #9a9eab; font-size: 9px; }
     .leader-score { font-size: 12px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .leader-filter { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: var(--muted); font-size: 10px; font-weight: 750; }
+    .leader-filter select { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 10px; font-weight: 750; }
     .empty-board { padding: 20px 9px 18px; text-align: center; color: #8b90a0; font-size: 11px; line-height: 1.6; }
     .empty-board span { display: block; margin-bottom: 7px; font-size: 22px; }
     .how-card { padding: 21px 22px; }
@@ -345,6 +347,9 @@
         <section class="leaderboard card" aria-labelledby="leaderHeading">
           <div class="card-heading"><h2 id="leaderHeading">Hall of fame</h2><div class="heading-icon">♛</div></div>
           <p class="subhead">The highest scores from every player</p>
+          <label class="leader-filter" for="leaderCategory">Category
+            <select id="leaderCategory"><option value="">All categories</option></select>
+          </label>
           <div class="leader-list" id="leaderList"></div>
         </section>
         <section class="how-card card" id="howCard">
@@ -913,12 +918,14 @@
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(newRecent)); } catch { /* The round can still be played when storage is unavailable. */ }
       return round;
     }
-    async function renderLeaderboard() {
+    async function renderLeaderboard(category = $('leaderCategory').value) {
       const list = $('leaderList');
       list.replaceChildren();
       let scores;
       try {
-        const result = await fetch(LEADERBOARD_API);
+        const address = new URL(LEADERBOARD_API);
+        if (category) address.searchParams.set('category', category);
+        const result = await fetch(address);
         if (!result.ok) throw new Error('Leaderboard unavailable');
         scores = (await result.json()).scores;
       } catch {
@@ -931,7 +938,7 @@
       if (!Array.isArray(scores) || scores.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-board';
-        empty.innerHTML = '<span>🏁</span>Be the first to set a high score.';
+        empty.innerHTML = '<span>🏁</span>' + (category ? 'No scores in this category yet.' : 'Be the first to set a high score.');
         list.append(empty);
         return;
       }
@@ -1362,6 +1369,11 @@
     $('menuButton').addEventListener('click', () => { if (multiplayer) leaveRoom(); else returnToMenu(); });
     $('nextButton').addEventListener('click', advance);
     $('scoreForm').addEventListener('submit', saveScore);
+    CATEGORIES.forEach(category => {
+      const option = document.createElement('option'); option.value = category.name; option.textContent = category.name;
+      $('leaderCategory').append(option);
+    });
+    $('leaderCategory').addEventListener('change', () => renderLeaderboard($('leaderCategory').value));
     document.addEventListener('keydown', event => {
       if ($('gameView').classList.contains('hidden')) return;
       if (multiplayer) {

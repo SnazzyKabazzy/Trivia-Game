@@ -54,10 +54,17 @@ export default {
 
     if (url.pathname === '/api/scores') {
       if (request.method === 'GET') {
+        const category = url.searchParams.get('category') || '';
+        if (category && !CATEGORIES.has(category)) return json({ error: 'Invalid category' }, 400, origin);
         try {
-          const { results } = await env.DB.prepare(
-            'SELECT name, score, correct, category, created_at FROM scores ORDER BY score DESC, created_at ASC LIMIT 5'
-          ).all();
+          const query = category
+            ? env.DB.prepare(
+              'SELECT name, score, correct, category, created_at FROM scores WHERE category = ? ORDER BY score DESC, created_at ASC LIMIT 5'
+            ).bind(category)
+            : env.DB.prepare(
+              'SELECT name, score, correct, category, created_at FROM scores ORDER BY score DESC, created_at ASC LIMIT 5'
+            );
+          const { results } = await query.all();
           return json({ scores: results }, 200, origin);
         } catch {
           return json({ error: 'Leaderboard is unavailable' }, 503, origin);
